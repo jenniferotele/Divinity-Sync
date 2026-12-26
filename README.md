@@ -6,7 +6,7 @@ The app includes a 32-question, on-device Psyche Dive quiz with weighted persona
 
 ## Modular foundation
 
-The prototype remains the fallback implementation in `index (11).html`. Shared, testable modules now live under `src/core/` and `src/data/`, with a browser feature boundary at `src/browser.js`.
+The app is served directly from the root `index.html`; its original prototype styling and sounds remain in place. The former `index (11).html` URL forwards to the root entry for older bookmarks. Shared, testable modules live under `src/core/` and `src/data/`, with a browser feature boundary at `src/browser.js`.
 
 ```bash
 npm test
@@ -14,4 +14,4 @@ npm run check
 npm run serve
 ```
 
-Open `http://localhost:4173/index%20(11).html` to review the prototype. See `PROJECT_PLAN.md` for the phase-by-phase production roadmap.
+Open `http://localhost:4173/` or `http://localhost:4173/index.html` to use the app. See `PROJECT_PLAN.md` for the phase-by-phase production roadmap.

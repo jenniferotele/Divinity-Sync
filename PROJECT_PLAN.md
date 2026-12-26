@@ -1,6 +1,6 @@
 # Divinity Sync - Professional Implementation Plan
 
-The current `index (11).html` remains the fallback prototype. New work will be added in small, reversible slices and promoted only after tests and browser checks pass.
+The root `index.html` is the canonical app entry and retains the original prototype styling and sounds. New work will be added in small, reversible slices and promoted only after tests and browser checks pass.
 
 ## Delivery principles
 
