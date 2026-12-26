@@ -126,14 +126,14 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 
 **Acceptance:** rollback does not lose progress and public beta can be enabled or disabled independently.
 
-## Next completed implementation slice
+## Completed implementation slice - Psyche Dive integration
 
-1. Add a reusable quiz and script module with tests.
-2. Verify persona ranking, tie handling, modifiers, and script regeneration.
-3. Add a feature-flagged integration boundary in the prototype.
-4. Add unit and browser smoke tests.
-5. Integrate the inline quiz only after parity tests pass.
-6. Add schema migration support before persisting any new profile fields.
+- [x] Extract and version all 32 questions with stable IDs, preserving the original question and answer order.
+- [x] Connect the live quiz to the shared scoring engine and welcome generator.
+- [x] Validate required answers and exactly three focus areas; show close persona matches and support persona switching.
+- [x] Preserve legacy quiz progress, regenerate completed results during migration, and validate restored Psyche Dive backup data.
+- [x] Keep the original HTML prototype and sound effects as the fallback.
+- [x] Cover scoring, tie handling, preference mapping, migration, and script generation with unit tests; verify the quiz flow in a browser.
 
 ## Foundation slice status
 
@@ -142,5 +142,6 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Persona, modifier, and focus catalogs extracted.
 - [x] Unit tests cover rankings, ties, invalid answers, deterministic scripts, and unknown personas.
 - [x] Browser module boundary is loaded without changing the existing prototype behavior.
-- [ ] Inline quiz parity replacement — intentionally not started until browser coverage is broader.
-- [ ] Persistent schema migrations — next product slice.
+- [x] Inline quiz integrated with the shared catalog, scoring engine, and welcome generator.
+- [x] Psyche Dive saved-state migration and backup validation added.
+- [ ] Broader application schema migrations — next product slice.
