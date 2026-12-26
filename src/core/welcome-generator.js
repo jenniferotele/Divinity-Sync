@@ -51,8 +51,15 @@ export function generateWelcome({
     ? 'Thanks for answering so honestly. Everything you shared gives this space a clear starting point. What you share stays private, and you can move at a pace that works for you.'
     : 'Thanks for answering so honestly, love. Everything you shared helps shape this space just for you — and don’t worry, what you share stays private.';
 
-  const focus = focusText.length
-    ? `Together, we’ll ${focusText.join('; and ')}.`
+  const focusSummary = focusText.length === 1
+    ? focusText[0]
+    : focusText.length === 2
+      ? `${focusText[0]} and ${focusText[1]}`
+      : focusText.length > 2
+        ? `${focusText.slice(0, -1).join(', ')}, and ${focusText.at(-1)}`
+        : '';
+  const focus = focusSummary
+    ? `Together, we’ll ${focusSummary}.`
     : 'Together, we’ll build a rhythm that supports the life you’re becoming.';
 
   const closing = `${choose(template.closers, seed >>> 2, variant)} Welcome to Divinity Sync: My Life OS — an ecosystem where your soul can thrive.`;

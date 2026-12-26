@@ -21,6 +21,8 @@ test('generates all five welcome slots', () => {
     assert.ok(script[slot].length > 0);
   }
   assert.equal(script.persona, 'Muse');
+  assert.match(script.focus, /and nurture|, and/);
+  assert.doesNotMatch(script.focus, /; and/);
 });
 
 test('is deterministic for the same result and seed', () => {
