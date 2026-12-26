@@ -50,8 +50,8 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Paste your two values from Supabase (see SETUP.md). Never paste your password or the service_role key here.
-const SUPABASE_URL='';
-const SUPABASE_KEY='';
+const SUPABASE_URL='https://zarvbjkfzlzlevrxczfw.supabase.co';
+const SUPABASE_KEY='sb_publishable_WVrsR_iEg2UiuK2heOO_KQ_Mf5ldI6h';
 const KEY='hq-v1',$=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==false));return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -81,7 +81,7 @@ const sure=t=>pop2(t,null);
 document.addEventListener('click',e=>{const b=e.target.closest('form button');if(!b||b.type==='button')return;e.preventDefault();if(b.form.reportValidity())b.form.dispatchEvent(new Event('submit',{cancelable:true}))});
 const undo=[];let last=JSON.stringify(S),lastAt=0,before=null;
 const save=()=>{const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,''),a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Couldn’t save. Make a backup now.')}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error('Local save failed:',e);toast('Couldn’t save. Make a backup now.');return false}};
 // photos and videos live in IndexedDB
 const db=new Promise((ok,no)=>{const r=indexedDB.open('hq',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const media=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('m',mode),r=fn(t.objectStore('m'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no})};
@@ -329,12 +329,56 @@ function render(fresh){calendar.fresh=fresh;shown=key();applyTheme();
 const newDay=()=>{if(shown!==key())render()};
 document.onvisibilitychange=newDay;setInterval(newDay,30000);
 const ids=()=>[...Object.values(S.logs).flat().filter(r=>r.media).map(r=>r.id),...Object.values(S.stickers).flat().filter(t=>t.img).map(t=>t.img)];
-$('backup').onclick=async()=>{const files={};for(const id of ids()){const b=await getMedia(id);if(b)files[id]=await new Promise(ok=>{const f=new FileReader;f.onload=()=>ok(f.result);f.readAsDataURL(b)})}
- const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify({...S,files})])),download:`hq-backup-${iso()}.json`});a.click()};
+const BACKUP_FORMAT='divinity-sync-backup',BACKUP_VERSION=1;
+function readBackup(value){
+ const wrapped=value&&value.format===BACKUP_FORMAT;
+ if(wrapped&&value.version!==BACKUP_VERSION)throw Error('This backup version is not supported.');
+ const data=wrapped?value.data:value,files=value&&value.files!==undefined?value.files:{};
+ const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+ if(!record(data)||!Array.isArray(data.tabs)||!data.tabs.length||
+  data.tabs.some(t=>!record(t)||typeof t.name!=='string'||!record(t.days)))
+  throw Error('The file does not contain a valid Divinity Sync backup.');
+ if(!files||typeof files!=='object'||Array.isArray(files)||
+  Object.values(files).some(x=>typeof x!=='string'||!/^data:[^,]*,/i.test(x)))
+  throw Error('The backup contains an invalid photo or video.');
+ for(const k of ['tx','bills','grocery','recipes','boards','looks'])
+  if(data[k]!==undefined&&(!Array.isArray(data[k])||data[k].some(x=>!record(x))))
+   throw Error('The backup contains invalid saved items.');
+ for(const k of ['lists','done','logs','theme','collage','names','hidden','gone','extra','stickers'])
+  if(data[k]!==undefined&&!record(data[k]))throw Error('The backup contains invalid saved settings.');
+ for(const[k,v]of Object.entries(data.lists||{}))
+  if(!Array.isArray(v)||v.some(x=>!record(x)||typeof x.text!=='string'))
+   throw Error('The backup contains an invalid checklist.');
+ for(const k of ['logs','stickers'])
+  for(const v of Object.values(data[k]||{}))
+   if(!Array.isArray(v)||v.some(x=>!record(x)))
+    throw Error('The backup contains invalid journal or sticker data.');
+ const refs=[...Object.values(data.logs||{}).flat().filter(x=>x.media).map(x=>x.id),
+  ...Object.values(data.stickers||{}).flat().filter(x=>x.img).map(x=>x.img)];
+ if(refs.some(id=>typeof id!=='string'||!Object.prototype.hasOwnProperty.call(files,id)))
+  throw Error('The backup is missing a saved photo or video.');
+ return{data,files}
+}
+$('backup').onclick=async()=>{try{
+ const files={};for(const id of ids()){const b=await getMedia(id);if(!b)throw Error('A saved photo or video could not be loaded.');
+  files[id]=await new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result);f.onerror=()=>no(f.error||Error('Could not read a saved file.'));f.readAsDataURL(b)})}
+ const payload={format:BACKUP_FORMAT,version:BACKUP_VERSION,exportedAt:new Date().toISOString(),data:{...S,up:{}},files};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'})),a=h('a',{href:url,download:`divinity-sync-backup-${iso()}.json`});
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup saved. Keep the file somewhere private.');
+ }catch(e){console.error('Backup export failed:',e);toast('Backup failed. Your saved data has not been changed.')}};
 $('restore').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.tabs.length)throw 0;if(!await sure('Replace what’s here with this backup?'))return;
- for(const [id,u] of Object.entries(d.files||{})){const b=await (await fetch(u)).blob();await media('readwrite',s=>s.put(b,id))}
- delete d.files;delete d.up;S=d;fill();tab=0;save();render()}catch(x){toast('That backup couldn’t be restored.')}finally{e.target.value=''}};
+$('file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;
+ const{data,files}=readBackup(JSON.parse(await file.text()));
+ if(!await sure('Replace what’s here with this backup?'))return;
+ const restored=[];for(const[id,url]of Object.entries(files)){const response=await fetch(url);if(!response.ok)throw Error('A backup photo or video could not be read.');
+  restored.push([id,await response.blob()])}
+ if(restored.length){const d=await db;await new Promise((ok,no)=>{const tx=d.transaction('m','readwrite'),s=tx.objectStore('m');
+  for(const[id,blob]of restored)s.put(blob,id);
+  tx.oncomplete=ok;tx.onerror=()=>no(tx.error||Error('Could not restore saved files.'));tx.onabort=()=>no(tx.error||Error('Could not restore saved files.'))})}
+ delete data.files;delete data.up;const previous=S,previousTab=tab;S=data;fill();tab=0;
+ if(!store()){S=previous;tab=previousTab;render();throw Error('The restored backup could not be saved on this device.')}
+ save();render();toast('Your backup is restored.');
+ }catch(x){console.error('Backup restore failed:',x);toast(x instanceof SyntaxError?'That file is not valid JSON.':x.message||'That backup couldn’t be restored.')}finally{e.target.value=''}};
 render();
 // without Supabase: a screen lock for this device (only a scrambled hash is kept)
 if(!sb)say('This device only. Sync isn’t set up yet.');
