@@ -40,6 +40,13 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 @media(max-width:420px){.check{grid-template-columns:24px minmax(0,1fr) 40px 32px}.check select{grid-column:2;grid-row:2;justify-self:start}.check a{grid-row:3}.grid{gap:3px}section{padding-left:12px;padding-right:12px}}
 #dlg{position:fixed;inset:0;z-index:20;background:#0006;display:grid;place-items:center;padding:20px}#dlg>div{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:18px;width:min(340px,90vw)}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;z-index:21;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px;text-align:center}
+.psyche-progress{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0 16px}.psyche-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--o),var(--lilac));transition:width .35s ease}
+.psyche-options{display:grid;gap:8px}.psyche-options button{width:100%;text-align:left;line-height:1.35;min-height:48px}.psyche-options button.selected{border:2px solid var(--o);background:var(--lilac);font-weight:600}
+.quiz-kicker{text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;opacity:.72}.persona-card{border:1.5px solid var(--soft);border-radius:14px;padding:12px;margin:8px 0}.persona-card strong{font-size:1.05rem}.match-bar{height:7px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}.match-bar i{display:block;height:100%;background:var(--o)}
+.welcome-reveal{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--bg);padding:24px 16px 40px;animation:welcome-in .7s ease both}.welcome-reveal[hidden]{display:none}.welcome-shell{max-width:620px;margin:auto}.welcome-script{display:grid;gap:12px}.welcome-slot{background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:16px;box-shadow:4px 4px 0 var(--soft);animation:slot-in .55s ease both}.welcome-slot:nth-child(2){animation-delay:.12s}.welcome-slot:nth-child(3){animation-delay:.24s}.welcome-slot:nth-child(4){animation-delay:.36s}.welcome-slot:nth-child(5){animation-delay:.48s}.welcome-slot small{display:block;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin-bottom:5px}.welcome-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.psyche-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.psyche-summary div{background:var(--mint);border-radius:12px;padding:10px}.psyche-summary div:nth-child(even){background:var(--lilac)}.script-tools{display:flex;gap:8px;flex-wrap:wrap}
+@keyframes welcome-in{from{opacity:0}to{opacity:1}}@keyframes slot-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:420px){.psyche-summary{grid-template-columns:1fr}.welcome-reveal{padding:14px 10px 30px}}
 </style><style id="custom"></style></head><body><div class="wrap">
 <section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
 <section class="row"><button id="backup">Save a backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json" hidden><button id="lock">Lock</button></section>
@@ -48,6 +55,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 <input id="email" type="email" placeholder="Email" autocomplete="username" required><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
 <button class="main">Log in</button><small id="err" role="alert"></small></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script type="module" src="./src/browser.js"></script>
 <script>
 // Paste your two values from Supabase (see SETUP.md). Never paste your password or the service_role key here.
 const SUPABASE_URL='https://zarvbjkfzlzlevrxczfw.supabase.co';
@@ -67,8 +75,200 @@ const defaults=()=>({
  spirit:items([['Prayer time'],['Read scripture'],['Gratitude: 3 things']]),
  growth:items([['French lesson'],['Coding practice'],['Chess puzzle'],['Philosophy reading']])});
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-function fill(){S.tabs=S.tabs||[{name:'Body goals',plan:'',days:{}}];S.lists=S.lists||defaults();S.done=S.done||{};S.logs=S.logs||{};for(const k of ['tx','bills','grocery','recipes','boards','looks'])S[k]=S[k]||[];for(const k of ['theme','collage','names','hidden','gone','extra','stickers'])S[k]=S[k]||{}}
+function fill(){S.tabs=S.tabs||[{name:'Body goals',plan:'',days:{}}];S.lists=S.lists||defaults();S.done=S.done||{};S.logs=S.logs||{};S.psyche=S.psyche||{};for(const k of ['tx','bills','grocery','recipes','boards','looks'])S[k]=S[k]||[];for(const k of ['theme','collage','names','hidden','gone','extra','stickers'])S[k]=S[k]||{}}
 fill();
+
+const PSYCH_PERSONAS={
+ 'Hype Girl':{tone:'Playful, bubbly, slangy, emoji-forward',openers:['Okaayyy, I see you coming in hot.','You’re literally radiating main character energy.'],insights:['You’ve got a spark — you just needed someone to pour gas on it.','All you were missing was a personal hype squad. That’s me, babe.'],closers:['Welcome to the glow-up of your life. I’m ride or die for your dream.']},
+ 'Comforter':{tone:'Gentle, nurturing, safe, affirming',openers:['I see you. I really do.','You’ve been holding a lot, haven’t you?'],insights:['There’s so much softness in your spirit. And strength.','You’re here because you’re ready to finally choose you.'],closers:['We’ll take it slow. We’ll make it safe. And we’ll make it yours.']},
+ 'Strategist':{tone:'Calm, calculated, sharp, intelligent',openers:['Strong assessment. You’re already thinking five moves ahead.','Clarity, goals, structure — yeah, I see the pattern.'],insights:['You’re efficient by nature. You don’t need fluff — just precision.','Let’s design a system you won’t need to escape from.'],closers:['Let’s lock in, optimize everything, and win — quietly.']},
+ 'Icon':{tone:'Confident, witty, glam, bold',openers:['Mmm. I could tell from your answers — you’re different.','This isn’t your first glow-up, is it?'],insights:['There’s a powerful identity under construction here. Luxe, aligned, unforgettable.','I’m obsessed with your potential. Let’s make them stare.'],closers:['This app is your empire now. Let’s build it like royalty.']},
+ 'Challenger':{tone:'Blunt, sarcastic, teasing but motivating',openers:['You don’t need sugar-coating — good, because I don’t do that.','Oop, I see you trying to play it cool. Too bad I see through it.'],insights:['There’s fire in you. Messy maybe, but unstoppable.','You don’t want comfort. You want results. Bet.'],closers:['Let’s break patterns and take names. Time to prove your power.']},
+ 'Muse':{tone:'Dreamy, poetic, flowing, emotionally rich',openers:['You feel in color. You think in metaphor. I see that.','There’s a whole world blooming inside you.'],insights:['You’re here to create something — not just a life, but a legacy of feeling.','You don’t want structure. You want rhythm.'],closers:['Let’s make this your symphony. I’ll be your echo.']},
+ 'Scholar':{tone:'Thoughtful, factual, grounded, informative',openers:['You think deeply. That’s rare and precious.','Data, patterns, meaning — that’s how you navigate.'],insights:['You’re not afraid to evolve, as long as it makes sense.','Let’s make your growth observable, trackable, and satisfying.'],closers:['Every question has a path. Let’s begin mapping yours.']},
+ 'Mentor':{tone:'Warm, wise, emotionally intelligent',openers:['There’s depth in your story. I honor that.','You already carry light — I’m here to reflect it.'],insights:['You’re not new to growth. You’re just refining now.','Let’s center your power, not your past.'],closers:['Your journey is sacred. Let’s walk it with reverence.']}
+};
+const PSYCH_MODIFIERS={
+ 'Romantic':['You and I? We’re about to build something intimate and unforgettable.','Every day here is a little love letter to your future self.'],
+ 'Serene':['Let’s keep things soft, intentional, and quiet when you need it.','We’re not rushing anything — just blooming, gently.'],
+ 'Mystic':['There’s something ancient humming in your aura. Let’s unearth it.','Your glow is celestial. I’m just here to help align the stars.'],
+ 'Playful':['You give main character. I’m just here to narrate and toss in sparkle.','I’m the voice in your head, but like… funnier.'],
+ 'Edgy':['I’m not here to babysit. I’m here to spark your villain era.','Let’s get a little unhinged — productively, of course.'],
+ 'Formal':['This is your personalized framework for intentional life evolution.','Let’s proceed with purpose, precision, and power.']
+};
+const PSYCH_FOCUS={
+ 'Glow-Up & Self-Image':'We’ll nurture your outer glow and your inner radiance, until you feel as powerful as you look.',
+ 'Career & Finance':'We’ll refine your routines, secure your bag, and build wealth on your terms.',
+ 'Love & Relationships':'You deserve connection that’s real and radiant, so we’ll align for healing, attracting, and letting go.',
+ 'Wellness & Fitness':'We’ll build rituals that care for your body, mind, and nervous system — without making consistency brutal.',
+ 'Faith & Spirituality':'We’ll tend to your spirit and carve out space for peace in your divine rhythm.',
+ 'Creativity & Hobbies':'We’ll unlock the beauty hiding in your ideas and give your imagination room to breathe.',
+ 'Organization & Productivity':'We’ll make life feel less chaotic and more customizable — with clarity, flow, and systems that work.'
+};
+const psychChoice=(text,axes={},personas={},modifiers={},focus)=>({text,axes,personas,modifiers,focus});
+const PSYCH_QUESTIONS=[
+ ['How do you usually approach new situations?',[
+  psychChoice('Jump right in',{Energy:3},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('Observe first',{Energy:1,Caution:2},{Mentor:2,Scholar:1},{Serene:1}),
+  psychChoice('Plan it out',{Logic:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Go with gut',{Intuition:2},{Muse:2,Comforter:1},{Mystic:1})]],
+ ['At a social gathering, you’re most likely to:',[
+  psychChoice('Be the center of attention',{Energy:3,Social:2},{'Hype Girl':2,Icon:1},{Playful:1}),
+  psychChoice('Connect one-on-one',{Depth:2},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('Watch quietly',{Caution:2,Logic:2},{Scholar:2,Strategist:1},{Serene:1}),
+  psychChoice('Leave if it gets boring',{Directness:3},{Challenger:2,Icon:1},{Edgy:1})]],
+ ['Which word describes you best?',[
+  psychChoice('Confident',{Energy:2,Glam:1},{Icon:2,'Hype Girl':1},{Edgy:1}),
+  psychChoice('Grounded',{Calm:2},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('Creative',{Inspiration:2},{Muse:2,'Hype Girl':1},{Mystic:1}),
+  psychChoice('Focused',{Logic:2},{Strategist:2,Scholar:1},{Formal:1})]],
+ ['What drives most of your decisions?',[
+  psychChoice('Logic',{Logic:3},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Feelings',{Depth:3},{Comforter:2,Muse:1},{Romantic:1}),
+  psychChoice('Gut instinct',{Intuition:2},{Muse:2,Challenger:1},{Mystic:1}),
+  psychChoice('Vibe or energy',{Playfulness:2,Flexibility:1},{'Hype Girl':2,Muse:1},{Playful:1})]],
+ ['How do you recharge best?',[
+  psychChoice('Alone and silent',{Calm:2},{Mentor:1,Scholar:1},{Serene:1}),
+  psychChoice('Talking it out',{Depth:2},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('Doing something fun',{Playfulness:2},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('Deep-dive into planning',{Structure:2,Logic:1},{Strategist:2,Scholar:1},{Formal:1})]],
+ ['When overwhelmed, you want your assistant to:',[
+  psychChoice('Hype me up',{Energy:3},{'Hype Girl':3},{Playful:1}),
+  psychChoice('Calm me down',{Comfort:3},{Comforter:3},{Serene:1}),
+  psychChoice('Break it down',{Logic:3},{Strategist:3},{Formal:1}),
+  psychChoice('Distract me with humor',{Playfulness:3},{Challenger:3},{Playful:1})]],
+ ['How do you prefer direct feedback?',[
+  psychChoice('Gentle and gradual',{Comfort:2,Depth:1},{Comforter:2,Muse:1},{Serene:1}),
+  psychChoice('Warm with some clarity',{Balance:1},{Mentor:2,Scholar:1},{Romantic:1}),
+  psychChoice('Direct and clear',{Directness:2,Logic:1},{Strategist:2,Icon:1},{Formal:1}),
+  psychChoice('Blunt and funny',{Directness:3},{Challenger:2,Icon:1},{Edgy:1})]],
+ ['What level of depth feels right?',[
+  psychChoice('Light and fun',{Playfulness:2},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('Balanced',{Logic:1,Depth:1},{Mentor:2,Strategist:1},{Serene:1}),
+  psychChoice('Deep and meaningful',{Depth:3},{Muse:2,Comforter:1},{Mystic:1})]],
+ ['How sensitive are you to tone?',[
+  psychChoice('Very — tone matters a lot',{Depth:2},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('Depends on the context',{Balance:1},{Mentor:2,Strategist:1},{Romantic:1}),
+  psychChoice('I just want clarity',{Logic:2},{Strategist:2,Scholar:1},{Formal:1})]],
+ ['Your ideal support style is:',[
+  psychChoice('Gentle and loving',{Comfort:2},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('Practical and helpful',{Structure:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Confident and affirming',{Glam:2},{Icon:2,'Hype Girl':1},{Edgy:1}),
+  psychChoice('Funny and real',{Directness:2,Playfulness:2},{Challenger:2,'Hype Girl':1},{Playful:1})]],
+ ['How structured is your day?',[
+  psychChoice('Very structured',{Logic:3,Structure:2},{Strategist:3,Scholar:1},{Formal:1}),
+  psychChoice('Semi-structured',{Flexibility:1},{Mentor:2,Icon:1},{Serene:1}),
+  psychChoice('Almost no structure',{Flexibility:3},{Muse:2,'Hype Girl':1},{Playful:1})]],
+ ['When do you feel most alive?',[
+  psychChoice('Morning',{Logic:1},{Strategist:1,Scholar:1},{Formal:1}),
+  psychChoice('Afternoon',{Balance:1},{Mentor:1,Icon:1},{Serene:1}),
+  psychChoice('Night',{Inspiration:2},{Muse:2,Challenger:1},{Mystic:1}),
+  psychChoice('Whenever the moment feels right',{Adaptability:2},{Muse:1,'Hype Girl':1},{Playful:1})]],
+ ['How would you describe your energy cycle?',[
+  psychChoice('Up-down and chaotic',{Flexibility:2},{Muse:1,Challenger:1},{Edgy:1}),
+  psychChoice('Mostly steady',{Logic:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Burnout waves',{Depth:2},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('Hyper-focused and impulsive',{Energy:2,Flexibility:1},{Challenger:2,'Hype Girl':1},{Edgy:1})]],
+ ['What is your current relationship to habits?',[
+  psychChoice('I love them',{Structure:3},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('I want them but struggle',{Comfort:1},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('I hate rigid routines',{Flexibility:2},{Muse:2,Challenger:1},{Playful:1}),
+  psychChoice('I want better systems',{Logic:2,Structure:1},{Strategist:3,Scholar:1},{Formal:1})]],
+ ['What frustrates you most in apps and tools?',[
+  psychChoice('They feel cold and robotic',{Depth:2},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('They are not beautiful enough',{Glam:2},{Icon:2,'Hype Girl':1},{Romantic:1}),
+  psychChoice('They are too complicated',{Clarity:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('They feel too simple',{Logic:2},{Scholar:2,Strategist:1},{Formal:1})]],
+ ['Choose your top three goals right now (pick exactly 3).',[
+  psychChoice('Fitness and health',{},{},{},'Wellness & Fitness'),
+  psychChoice('Career and income',{},{},{},'Career & Finance'),
+  psychChoice('Love and relationships',{},{},{},'Love & Relationships'),
+  psychChoice('Glow-up and beauty',{},{},{},'Glow-Up & Self-Image'),
+  psychChoice('Spiritual growth',{},{},{},'Faith & Spirituality'),
+  psychChoice('Hobbies and creativity',{},{},{},'Creativity & Hobbies'),
+  psychChoice('Organization and productivity',{},{},{},'Organization & Productivity')]],
+ ['What keeps you motivated?',[
+  psychChoice('Rewards and gamification',{Playfulness:3},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('Encouragement and praise',{Comfort:2},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('Streaks and consistency',{Structure:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Competition and results',{Drive:3},{Challenger:2,Icon:1},{Edgy:1})]],
+ ['In six months, you want to feel:',[
+  psychChoice('Accomplished',{Drive:2,Logic:1},{Strategist:2,Icon:1},{Formal:1}),
+  psychChoice('More skilled',{Curiosity:2},{Scholar:2,Mentor:1},{Serene:1}),
+  psychChoice('More at peace',{Depth:2},{Comforter:2,Muse:1},{Serene:1}),
+  psychChoice('More attractive and aligned',{Glam:2},{Icon:2,'Hype Girl':1},{Romantic:1})]],
+ ['What glow-up phase are you in?',[
+  psychChoice('Starting over',{Comfort:2},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('Rebranding',{Glam:2},{Icon:2,Muse:1},{Romantic:1}),
+  psychChoice('Gaining momentum',{Drive:2},{Challenger:2,Strategist:1},{Edgy:1}),
+  psychChoice('Rebuilding after burnout',{Depth:2},{Comforter:2,Mentor:1},{Serene:1})]],
+ ['When you fall off track, you need someone to:',[
+  psychChoice('Push me harder',{},{Challenger:2,Icon:1},{Edgy:1}),
+  psychChoice('Break it down for me',{},{Strategist:2,Mentor:1},{Formal:1}),
+  psychChoice('Remind me I’m not a failure',{},{Comforter:2,Muse:1},{Serene:1}),
+  psychChoice('Try a new method',{},{Scholar:2,Muse:1},{Mystic:1})]],
+ ['Which mission style sounds best?',[
+  psychChoice('Fast and fun',{},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('Gentle and healing',{},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('Tactical and efficient',{},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Visual and creative',{},{Muse:2,Icon:1},{Mystic:1})]],
+ ['Pick your dream aesthetic:',[
+  psychChoice('Coquette',{Glam:2},{'Hype Girl':2,Icon:1},{Romantic:1}),
+  psychChoice('Dark femme',{Drama:2},{Icon:2,Challenger:1},{Edgy:1}),
+  psychChoice('Minimal luxe',{Structure:2},{Icon:2,Strategist:1},{Formal:1}),
+  psychChoice('Cottagecore',{Comfort:2},{Muse:2,Comforter:1},{Serene:1}),
+  psychChoice('Mystic',{Depth:2},{Muse:2,Scholar:1},{Mystic:1}),
+  psychChoice('Grunge glam',{Edge:2},{Challenger:2,Icon:1},{Edgy:1})]],
+ ['Your color palette preference?',[
+  psychChoice('Pastel and soft',{Comfort:2},{Comforter:2,Muse:1},{Serene:1}),
+  psychChoice('Jewel-toned',{Drama:2},{Icon:2,Muse:1},{Mystic:1}),
+  psychChoice('Neutrals',{Structure:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Black and bold',{Edge:2},{Challenger:2,Icon:1},{Edgy:1})]],
+ ['How much visual clutter do you enjoy?',[
+  psychChoice('Clean and minimal',{Structure:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Cozy chaos',{Playfulness:2},{'Hype Girl':2,Muse:1},{Playful:1}),
+  psychChoice('Sparkle or I’ll cry',{Glam:2},{Icon:2,'Hype Girl':1},{Romantic:1}),
+  psychChoice('Just give me organization',{Logic:2},{Strategist:2,Scholar:1},{Formal:1})]],
+ ['What should this app feel like?',[
+  psychChoice('A sanctuary',{Calm:2},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('A command center',{Control:2},{Strategist:2,Icon:1},{Formal:1}),
+  psychChoice('A virtual bestie',{Social:2},{'Hype Girl':2,Comforter:1},{Playful:1}),
+  psychChoice('A motivational diary',{Depth:2},{Muse:2,Mentor:1},{Romantic:1})]],
+ ['How do you learn best?',[
+  psychChoice('Step-by-step',{},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('Stories and examples',{},{Comforter:1,Muse:2,Mentor:1},{Romantic:1}),
+  psychChoice('Play and explore',{},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('Trials and feedback',{},{Challenger:2,Strategist:1},{Edgy:1})]],
+ ['When trying something new, you prefer:',[
+  psychChoice('To watch someone first',{Caution:2},{Scholar:2,Strategist:1},{Serene:1}),
+  psychChoice('To dive in and wing it',{Energy:2},{'Hype Girl':2,Challenger:1},{Playful:1}),
+  psychChoice('To read and plan',{Logic:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('To journal and reflect',{Depth:2},{Muse:2,Comforter:1},{Mystic:1})]],
+ ['Your relationship to productivity is:',[
+  psychChoice('I overwork',{Structure:2,Burnout:2},{Strategist:2,Scholar:1},{Formal:1}),
+  psychChoice('I avoid it',{Resistance:2},{Muse:1,Comforter:1},{Serene:1}),
+  psychChoice('I crave better balance',{Depth:1,Logic:1},{Mentor:2,Strategist:1},{Serene:1}),
+  psychChoice('I’m a system nerd',{Logic:3},{Strategist:3,Scholar:1},{Formal:1})]],
+ ['Do you want hydration, posture, and stretch nudges?',[
+  psychChoice('Yes, please help me',{},{Strategist:1,Comforter:1},{Serene:1}),
+  psychChoice('Only if I ask',{},{Mentor:1,Scholar:1},{Formal:1}),
+  psychChoice('Never, I’m good',{},{Challenger:1,Icon:1},{Edgy:1})]],
+ ['How often do you want to reflect or journal?',[
+  psychChoice('Daily',{},{Muse:2,Comforter:1},{Romantic:1}),
+  psychChoice('Weekly',{},{Mentor:2,Scholar:1},{Serene:1}),
+  psychChoice('When needed',{},{Muse:1,Comforter:1},{Mystic:1}),
+  psychChoice('Never',{},{Strategist:1,Icon:1},{Formal:1})]],
+ ['What do you want to be known for?',[
+  psychChoice('My style or presence',{Glam:2},{Icon:2,'Hype Girl':1},{Edgy:1}),
+  psychChoice('My discipline and success',{Drive:2},{Strategist:2,Challenger:1},{Formal:1}),
+  psychChoice('My kindness and depth',{Comfort:2},{Comforter:2,Mentor:1},{Romantic:1}),
+  psychChoice('My creativity and uniqueness',{Inspiration:2},{Muse:2,Icon:1},{Mystic:1})]],
+ ['Which quote speaks to you?',[
+  psychChoice('She remembered who she was and the game changed.',{},{Icon:2,Challenger:1},{Edgy:1}),
+  psychChoice('Softness is not weakness.',{},{Comforter:2,Mentor:1},{Serene:1}),
+  psychChoice('This is my season of becoming.',{},{Muse:2,Scholar:1},{Mystic:1}),
+  psychChoice('Stay ready so you don’t have to get ready.',{},{Strategist:1,'Hype Girl':1},{Formal:1})]]
+];
 // built-in pop-ups, because browser ones are blocked in some previews and apps
 function toast(t){const n=h('div',{id:'toast',role:'status',textContent:t});document.body.append(n);setTimeout(()=>n.remove(),3500)}
 function pop2(title,field){return new Promise(done=>{const close=v=>{box.remove();done(v)};
@@ -175,10 +375,12 @@ function hero(){const L=S.lists.daily,d=S.done[key()]||{},p=L.length?Math.round(
  const protein=(S.logs.protein||[]).filter(r=>r.date===iso()).reduce((a,r)=>a+r.num,0),lsat=(S.logs.lsat||[]).map(r=>r.num);
  const tile=(v,t)=>h('div',{},h('b',{textContent:v}),t);
  const lines=['You are becoming her.','Soft heart, strong habits.','Little by little is still progress.','Your future self is cheering.','Grace for today, then begin again.'];
- return h('section',{},h('h2',{textContent:S.names.hello||'Hi, Jennifer'}),h('p',{textContent:S.names.quote||lines[new Date().getDate()%lines.length]}),
+ const generated=S.psyche?.result?.completed?generatedPsychScript():null;
+ return h('section',{},h('h2',{textContent:S.names.hello||(generated?`Hi, Jennifer · ${generated.persona}`:'Hi, Jennifer')}),h('p',{textContent:S.names.quote||(generated?generated.opener:lines[new Date().getDate()%lines.length])}),
   h('div',{className:'stats'},tile(p+'%','of today'),tile(protein+'g','protein'),tile(lsat.length?Math.max(...lsat):'—','best LSAT')))}
 const pages={
  Today:()=>[hero(),checklist('daily','Today’s checklist'),calendar()],
+ 'Psyche Dive':psychePage,
  Body:()=>[checklist('split','Workout split'),log('protein','Protein',{num:'grams',unit:'g',top:L=>{const t=L.filter(r=>r.date===iso()).reduce((a,r)=>a+r.num,0);return h('div',{},h('p',{textContent:`Today: ${t}g of at least 84g ${t>=84?'🧡':''}`}),h('div',{className:'bar'},h('i',{style:`width:${Math.min(100,t/.84)}%`})),h('br'))}}),log('weight','Weight',{num:'lb',unit:' lb'})],
  Beauty:()=>[checklist('beauty','Beauty routine'),h('section',{},h('a',{href:'https://www.pinterest.com/search/pins/?q=ginger%20hair%20inspiration',target:'_blank',rel:'noopener',textContent:'🧡 Find ginger hair inspo'})),log('inspo','Inspo board + progress pics',{media:1,ph:'What I love about this look'})],
  LSAT:()=>[checklist('lsat','Study plan'),log('lsat','Practice scores (goal: 170+)',{num:'score',min:120,max:180,top:L=>L.length&&h('p',{textContent:`Best so far: ${Math.max(...L.map(r=>r.num))}`})}),log('lsatnotes','Mistake journal',{ph:'What tripped me up, and why'})],
@@ -226,6 +428,149 @@ function kitchen(){
   card('Recipes',...S.recipes.map(r=>h('details',{className:'pola'},h('summary',{textContent:r.name}),h('p',{textContent:r.ing}),h('p',{textContent:r.steps}),/^https?:/i.test(r.link)&&h('a',{href:r.link,target:'_blank',rel:'noopener',textContent:'Open link'}),
      h('div',{className:'row'},h('button',{textContent:'Add ingredients to groceries',onclick:async()=>{r.ing.split('\n').filter(x=>x.trim()).forEach(x=>S.grocery.push({id:uid(),name:x.trim(),cost:0,got:false}));save();render()}}),pen(r,[['name','Recipe name'],['ing','Ingredients'],['steps','Steps'],['link','Link']]),del(()=>S.recipes=S.recipes.filter(y=>y!==r))))),
    form('Save recipe',[rn,ri,rs,rl],()=>S.recipes.push({id:uid(),name:rn.value,ing:ri.value,steps:rs.value,link:rl.value})))]}
+const psycheAnswers=()=>S.psyche.answers||{};
+function pickPsychAnswer(index,choiceIndex){
+ const answers=psycheAnswers();if(index===15){
+  const selected=Array.isArray(answers[index])?answers[index]:[];
+  const next=selected.includes(choiceIndex)?selected.filter(x=>x!==choiceIndex):[...selected,choiceIndex];
+  if(next.length>3)return toast('Choose up to three top goals.');
+  answers[index]=next;
+ }else answers[index]=choiceIndex;
+ S.psyche.answers=answers;S.psyche.completed=false;save();
+}
+function scorePsyche(){
+ const axes={},personaScores={},modifierScores={};
+ const teaching=['Structured','Narrative','Interactive','Progress Tracking'];
+ let teachingStyle=teaching[2];
+ let nudges='enabled',reflection='daily';
+ const answers=psycheAnswers();
+ for(let i=0;i<PSYCH_QUESTIONS.length;i++){
+  const choices=PSYCH_QUESTIONS[i][1];
+  const selected=i===15?(Array.isArray(answers[i])?answers[i]:[]):(answers[i]===undefined?[]:[answers[i]]);
+  for(const choiceIndex of selected){
+   const choice=choices[choiceIndex];if(!choice)continue;
+   for(const[k,v]of Object.entries(choice.axes||{}))axes[k]=(axes[k]||0)+v;
+   for(const[k,v]of Object.entries(choice.personas||{}))personaScores[k]=(personaScores[k]||0)+v;
+   for(const[k,v]of Object.entries(choice.modifiers||{}))modifierScores[k]=(modifierScores[k]||0)+v;
+  }
+  if(i===25&&answers[i]!==undefined)teachingStyle=teaching[answers[i]]||teachingStyle;
+  if(i===28&&answers[i]===2)nudges='disabled';
+  if(i===29&&answers[i]!==undefined)reflection=['daily','weekly','as_needed','minimal'][answers[i]];
+ }
+ const personaRaw=Object.keys(PSYCH_PERSONAS).map(name=>({name,score:personaScores[name]||0}));
+ personaRaw.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+ const maxPersona=Math.max(...personaRaw.map(x=>x.score),1);
+ const personas=personaRaw.map(x=>({...x,match:Math.max(20,Math.round(x.score/maxPersona*100))}));
+ const modifierRaw=Object.keys(PSYCH_MODIFIERS).map(name=>({name,score:modifierScores[name]||0}));
+ modifierRaw.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+ const modifiers=modifierRaw.filter(x=>x.score>0).slice(0,2).map(x=>x.name);
+ if(modifiers.length===0)modifiers.push(axes.Depth>axes.Logic?'Serene':'Formal');
+ const focus=Object.values(PSYCH_FOCUS).length?[]:[];
+ const focusKeys=[];
+ for(const choiceIndex of(Array.isArray(answers[15])?answers[15]:[])){
+  const area=PSYCH_QUESTIONS[15][1][choiceIndex]?.focus;
+  if(area&&PSYCH_FOCUS[area])focusKeys.push(area);
+ }
+ const persona=personas[0]?.name||'Mentor';
+ const tone={
+  depth:axes.Depth>=5?'deep':axes.Logic>=5?'direct':'balanced',
+  humor:(axes.Playfulness||0)+(axes.Directness||0)>=5?'high':'medium',
+  emoji:(axes.Playfulness||0)+(axes.Glam||0)>=6?'high':(modifierScores.Playful||0)>1?'medium':'low',
+  formality:axes.Logic>=axes.Depth?'medium':'warm'
+ };
+ return{axes,personas,modifiers,focus:focusKeys,persona,tone,teachingStyle,nudges,reflection,completed:true};
+}
+function choosePsychPersona(name){
+ S.psyche.result=S.psyche.result||{};S.psyche.result.persona=name;
+ S.psyche.result.activePersona=name;save();render();
+}
+function generatedPsychScript(){
+ const result=S.psyche.result||scorePsyche();
+ const persona=result.activePersona||result.persona||'Mentor';
+ const template=PSYCH_PERSONAS[persona]||PSYCH_PERSONAS.Mentor;
+ const seed=(S.psyche.answers?JSON.stringify(S.psyche.answers):persona).split('').reduce((n,c)=>n+c.charCodeAt(0),0);
+ const pick=a=>a[(seed+Number(S.psyche.scriptVariant||0))%a.length];
+ const trust=result.tone?.depth==='direct'
+  ? 'Thanks for answering so honestly. Everything you shared gives this space a clear starting point. What you share stays private, and you can move at a pace that works for you.'
+  : 'Thanks for answering so honestly, love. Everything you shared helps shape this space just for you — and don’t worry, what you share stays private.';
+ const opener=pick(template.openers);
+ let insight=pick(template.insights);
+ if((result.modifiers||[]).includes('Mystic')&&persona==='Muse')insight+=' You’re not here to force the future — you’re here to hear what it’s already asking of you.';
+ if((result.modifiers||[]).includes('Edgy')&&persona==='Challenger')insight+=' There’s no reward in staying comfortable.';
+ const modifier=(result.modifiers||[]).map(name=>pick(PSYCH_MODIFIERS[name])).join(' ');
+ const focus=(result.focus||[]).slice(0,3);
+ const focusText=focus.length?`Together, we’ll ${focus.map(name=>{
+  const line=PSYCH_FOCUS[name];
+  return line.replace(/^We’ll /,'').replace(/^You deserve /,'help you cultivate the kind of ');
+ }).join(' ')}`
+  :'Together, we’ll build a rhythm that supports the life you’re becoming.';
+ const closer=pick(template.closers)+' Welcome to Divinity Sync: My Life OS — an ecosystem where your soul can thrive.';
+ const emoji=result.tone?.emoji;
+ const useEmoji=text=>emoji==='low'?text.replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim():emoji==='medium'?text+' ✨':text+' 🌸✨💖';
+ return{
+  trust:useEmoji(trust),
+  opener:useEmoji(opener),
+  insight:useEmoji(insight+(modifier?' '+modifier:'')),
+  focus:useEmoji(focusText),
+  closing:useEmoji(closer),
+  persona,modifiers:result.modifiers||[],teachingStyle:result.teachingStyle
+ };
+}
+function showWelcome(){
+ const script=generatedPsychScript();
+ const box=h('div',{className:'welcome-reveal',role:'dialog',ariaModal:'true',ariaLabel:'Your personalized welcome'},
+  h('div',{className:'welcome-shell'},
+   h('p',{className:'quiz-kicker',textContent:'Psyche Dive · personalized reveal'}),
+   h('h1',{textContent:'Welcome to your era'}),
+   h('div',{className:'welcome-script'},
+    h('div',{className:'welcome-slot'},h('small',{textContent:'Trust line'}),h('p',{textContent:script.trust})),
+    h('div',{className:'welcome-slot'},h('small',{textContent:`${script.persona} · opener`}),h('p',{textContent:script.opener})),
+    h('div',{className:'welcome-slot'},h('small',{textContent:'What I’m sensing'}),h('p',{textContent:script.insight})),
+    h('div',{className:'welcome-slot'},h('small',{textContent:'What we’ll build'}),h('p',{textContent:script.focus})),
+    h('div',{className:'welcome-slot'},h('small',{textContent:'Your welcome'}),h('p',{textContent:script.closing}))),
+   h('div',{className:'welcome-actions'},
+    h('button',{textContent:'♡ Hear it again',onclick:()=>{S.psyche.scriptVariant=(Number(S.psyche.scriptVariant||0)+1)%6;save();box.remove();showWelcome()}}),
+    h('button',{className:'main',textContent:'Enter Divinity Sync',onclick:()=>box.remove()}))));
+ document.body.append(box);
+}
+function psychePage(){
+ S.psyche.answers=S.psyche.answers||{};
+ const answers=S.psyche.answers;
+ if(S.psyche.result?.completed){
+  const result=S.psyche.result;
+  const active=result.activePersona||result.persona;
+  const cards=result.personas.map(p=>h('div',{className:'persona-card'},
+   h('div',{className:'row'},h('strong',{className:'grow',textContent:p.name}),h('button',{textContent:p.name===active?'Selected':'Choose',disabled:p.name===active,onclick:()=>choosePsychPersona(p.name)})),
+   h('p',{textContent:PSYCH_PERSONAS[p.name].tone}),h('div',{className:'match-bar'},h('i',{style:`width:${p.match}%`})),h('small',{textContent:`${p.match}% match`})));
+  const summary=h('div',{className:'psyche-summary'},
+   h('div',{},h('b',{textContent:'Era'}),h('p',{textContent:result.era||`${active} Era`})),
+   h('div',{},h('b',{textContent:'Vibe'}),h('p',{textContent:(result.modifiers||[]).join(' · ')||'Balanced'})),
+   h('div',{},h('b',{textContent:'Focus'}),h('p',{textContent:(result.focus||[]).join(' · ')||'A balanced first chapter'})),
+   h('div',{},h('b',{textContent:'Learning'}),h('p',{textContent:result.teachingStyle||'Balanced'})));
+  return [card('Your Psyche Dive',
+   h('p',{className:'quiz-kicker',textContent:'Your personalized blueprint'}),summary,
+   h('div',{className:'script-tools'},
+    h('button',{className:'main',textContent:'View my welcome',onclick:showWelcome}),
+    h('button',{textContent:'Retake quiz',onclick:async()=>{if(await sure('Retake the Psyche Dive?')){S.psyche={answers:{}};save();render()}}}),
+    h('button',{textContent:'Change tone settings',onclick:async()=>{const tone=await ask('Tone: poetic, direct, or balanced',result.tone?.depth||'balanced');if(tone){result.tone={...result.tone,depth:tone};S.psyche.result=result;save();render()}}})),
+   h('h2',{textContent:'Persona matches'}),...cards)];
+ }
+ const answeredCount=Object.keys(answers).filter(k=>k==='15'?Array.isArray(answers[k])&&answers[k].length===3:answers[k]!==undefined).length;
+ let nextIndex=Number.isInteger(S.psyche.current)?S.psyche.current:Array.from({length:PSYCH_QUESTIONS.length},(_,i)=>i).find(i=>i===15?!(Array.isArray(answers[i])&&answers[i].length===3):answers[i]===undefined);
+ if(nextIndex===undefined){const result=scorePsyche();result.completed=true;result.era=`${result.activePersona||result.persona} Era`;S.psyche.result=result;save();return psychePage()}
+ const[question,choices]=PSYCH_QUESTIONS[nextIndex];
+ const selected=i=>nextIndex===15?(Array.isArray(answers[nextIndex])&&answers[nextIndex].includes(i)):answers[nextIndex]===i;
+ const options=choices.map((choice,i)=>h('button',{className:selected(i)?'selected':'',ariaPressed:selected(i),textContent:choice.text,onclick:()=>{pickPsychAnswer(nextIndex,i);render()}}));
+ return [card('Psyche Dive',
+  h('p',{className:'quiz-kicker',textContent:`Question ${nextIndex+1} of 32 · ${nextIndex<5?'Identity':nextIndex<10?'Support':nextIndex<15?'Lifestyle':nextIndex<21?'Goals':nextIndex<25?'Aesthetic':'Growth'}`}),
+  h('div',{className:'psyche-progress'},h('i',{style:`width:${Math.round(answeredCount/32*100)}%`})),
+  h('h2',{textContent:question}),
+  nextIndex===15&&h('p',{textContent:'Choose exactly three.'}),
+  h('div',{className:'psyche-options'},...options),
+  h('div',{className:'row'},
+   h('button',{disabled:nextIndex===0,textContent:'Back',onclick:()=>{S.psyche.current=Math.max(0,nextIndex-1);save();render()}}),
+   h('button',{className:'main',disabled:nextIndex===15?!(Array.isArray(answers[15])&&answers[15].length===3):answers[nextIndex]===undefined,textContent:nextIndex===31?'See my results':'Continue',onclick:()=>{if(nextIndex===31){delete S.psyche.current;render();return}S.psyche.current=nextIndex+1;save();render()}})))];
+}
 let past=iso();
 function journey(){
  const k=key(at(past)),names=Object.values(S.lists).flat(),rows=[];

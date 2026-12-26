@@ -1,0 +1,13 @@
+{
+  "name": "divinity-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "check": "node --check src/core/psyche-engine.js && node --check src/core/welcome-generator.js && node --check src/core/index.js && node --check src/data/divine-content.js && node --check src/browser.js",
+    "serve": "python3 -m http.server 4173"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
