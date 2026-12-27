@@ -26,7 +26,7 @@ section:nth-child(3n+2)::before{background:var(--mint)}section:nth-child(3n)::be
 .pola{background:var(--card);border:1.5px solid var(--soft);padding:10px 10px 16px;margin:14px 4px;transform:rotate(-.6deg);box-shadow:3px 3px 0 var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
 .pola:nth-child(even){transform:rotate(.6deg)}.pola img,.pola video{width:100%}
 form{display:grid;gap:8px}#gate{position:fixed;inset:0;z-index:5;background:var(--bg);display:grid;place-content:center;padding:24px;text-align:center}#gate[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.new path{animation:none;stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.new path{animation:none;stroke-dashoffset:0}.psyche-intro-copy.typing::after{animation:none}}
 section{min-width:0;overflow-wrap:anywhere}.row{flex-wrap:wrap}input,select,textarea,button{min-width:0}textarea,input[type=file],form input,form select{width:100%}
 input[type=date]{-webkit-appearance:none;appearance:none}form{grid-template-columns:minmax(0,1fr)}.grid,.stats{grid-template-columns:repeat(7,minmax(0,1fr))}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .collage{columns:2;column-gap:8px}.collage .pola{break-inside:avoid;margin:0 0 8px;padding:5px;transform:none;display:inline-block;width:100%}
@@ -48,22 +48,24 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 @keyframes welcome-in{from{opacity:0}to{opacity:1}}@keyframes slot-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-width:420px){.psyche-summary{grid-template-columns:1fr}.welcome-reveal{padding:14px 10px 30px}}
 .session-prompt{position:fixed;inset:0;z-index:60;background:#0006;display:grid;place-items:center;padding:20px}.session-dialog{width:min(380px,92vw);background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:20px;box-shadow:6px 6px 0 var(--soft)}.preview-banner{background:var(--lilac);border:1.5px dashed var(--ink);border-radius:14px;padding:12px;margin:12px 0}
+body.psyche-flow{padding-top:12px}body.psyche-flow .wrap>section:first-child,body.psyche-flow .wrap>.row,body.psyche-flow #tray,body.psyche-flow .wrap>section:last-child{display:none}body.psyche-flow .wrap{max-width:620px}body.psyche-flow main>section{margin-top:12px}.psyche-intro-copy{min-height:5.5em;white-space:pre-wrap;line-height:1.7}.psyche-intro-copy.typing::after{content:"";display:inline-block;width:2px;height:1em;background:var(--o);vertical-align:-.12em;margin-left:2px;animation:caret .75s steps(2) infinite}@keyframes caret{50%{opacity:0}}.psyche-preview-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 </style><style id="custom"></style></head><body><div class="wrap">
 <section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
 <section class="row"><button id="backup">Save a backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json" hidden><button id="lock">Lock</button></section>
 </div>
 <div id="gate" hidden><form id="login"><h1>Divinity Sync</h1><p>Private. Please sign in.</p>
 <input id="email" type="email" placeholder="Email" autocomplete="username" required><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
-<button class="main">Log in</button><small id="err" role="alert"></small></form></div>
+<button class="main">Log in</button><button type="button" id="guest-quiz">Take the Psyche Dive first</button><button type="button" id="back-to-psyche" hidden>Back to Psyche Dive</button><small id="err" role="alert"></small></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script type="module" src="./src/browser.js"></script>
 <script>
 // Paste your two values from Supabase (see SETUP.md). Never paste your password or the service_role key here.
 const SUPABASE_URL='https://zarvbjkfzlzlevrxczfw.supabase.co';
 const SUPABASE_KEY='sb_publishable_WVrsR_iEg2UiuK2heOO_KQ_Mf5ldI6h';
-const KEY='hq-v1',PSYCHE_PREVIEW_KEY='hq-psyche-preview',$=id=>document.getElementById(id);
+const KEY='hq-v1',PSYCHE_PREVIEW_KEY='hq-psyche-preview',PSYCHE_PENDING_PREFIX='hq-psyche-pending:',$=id=>document.getElementById(id);
 const previewMode=new URLSearchParams(location.search).get('preview')==='psyche';
 const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000;
+let onboardingStage=previewMode?'intro':null,guestQuizFlow=false,introTypingTimer=null;
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==false));return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const key=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
@@ -84,7 +86,7 @@ function fill(){
  S.psyche=S.psyche&&typeof S.psyche==='object'&&!Array.isArray(S.psyche)?S.psyche:{};
  for(const k of ['tx','bills','grocery','recipes','boards','looks'])S[k]=S[k]||[];
  for(const k of ['theme','collage','names','hidden','gone','extra','stickers'])S[k]=S[k]||{};
- if(previewMode){
+ if(previewMode||guestQuizFlow){
   try{S.psyche=JSON.parse(sessionStorage.getItem(PSYCHE_PREVIEW_KEY))||{answers:{}}}
   catch(e){psychePreviewError=e;S.psyche={answers:{}};console.error('Psyche preview state could not be read:',e)}
  }
@@ -108,28 +110,46 @@ const sure=t=>pop2(t,null);
 // save buttons still work where form submitting is blocked
 document.addEventListener('click',e=>{const b=e.target.closest('form button');if(!b||b.type==='button')return;e.preventDefault();if(b.form.reportValidity())b.form.dispatchEvent(new Event('submit',{cancelable:true}))});
 const undo=[];let last=JSON.stringify(S),lastAt=0,before=null;
-const save=()=>{if(previewMode){store();return}const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,'') ,a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
-const store=()=>{try{if(previewMode)sessionStorage.setItem(PSYCHE_PREVIEW_KEY,JSON.stringify(S.psyche));else localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error(previewMode?'Psyche preview save failed:':'Local save failed:',e);toast(previewMode?'Your preview progress could not be saved in this tab.':'Couldn’t save. Make a backup now.');return false}};
+const temporaryPsycheMode=()=>previewMode||guestQuizFlow;
+const save=()=>{if(temporaryPsycheMode()){store();return}const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,'') ,a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
+const store=()=>{try{if(temporaryPsycheMode())sessionStorage.setItem(PSYCHE_PREVIEW_KEY,JSON.stringify(S.psyche));else localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error(temporaryPsycheMode()?'Psyche preview save failed:':'Local save failed:',e);toast(temporaryPsycheMode()?'Your quiz progress could not be saved in this tab.':'Couldn’t save. Make a backup now.');return false}};
 // photos and videos live in IndexedDB
 const db=new Promise((ok,no)=>{const r=indexedDB.open('hq',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const media=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('m',mode),r=fn(t.objectStore('m'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no})};
 const sb=SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let uidNow=null,busy=false,again=false;
+let pendingGuestPsyche=null,pendingGuestPsycheKey=null,pendingGuestPsycheUserId=null;
+function restorePendingGuestPsyche(userId){
+ const storageKey=PSYCHE_PENDING_PREFIX+userId;
+ try{
+  const saved=sessionStorage.getItem(storageKey);
+  if(saved){pendingGuestPsyche=JSON.parse(saved);pendingGuestPsycheKey=storageKey;pendingGuestPsycheUserId=userId}
+ }catch(e){console.error('Saved quiz sync protection could not be read:',e);toast('Your quiz sync data could not be recovered from this tab.')}
+}
 const say=t=>$('status').textContent=t;
 async function getMedia(id){let b=await media('readonly',s=>s.get(id));
  if(!b&&uidNow){const{data}=await sb.storage.from('media').download(`${uidNow}/${id}`);if(data){b=data;await media('readwrite',s=>s.put(b,id))}}return b}
 async function sync(){
- if(previewMode||!uidNow)return;if(busy){again=true;return}busy=true;say('Syncing…');
+ if(temporaryPsycheMode()||!uidNow)return;if(busy){again=true;return}busy=true;say('Syncing…');
  try{const{data,error}=await sb.from('hq').select('data').maybeSingle();if(error)throw error;
   const cloud=data&&data.data,first=localStorage.getItem('hq-synced')!==uidNow;
   const typing=document.activeElement&&document.activeElement.matches('textarea,input:not([type=checkbox])');
   if(cloud&&!typing&&!$('dlg')&&(first||(cloud.at||0)>(S.at||0))){if(first)localStorage.setItem('hq-before-sync',JSON.stringify(S));S=cloud;fill();undo.length=0;last=JSON.stringify(S);before=null;tab=0;store();render()}
+  if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
+   S.psyche=pendingGuestPsyche;S.at=Date.now();last=JSON.stringify(S);store();
+  }
   S.up=S.up||{};let added=false,missed=false;
   for(const id of ids()){if(S.up[id])continue;const b=await media('readonly',s=>s.get(id));if(!b)continue;
    const r=await sb.storage.from('media').upload(`${uidNow}/${id}`,b,{upsert:true,contentType:b.type});if(r.error)missed=true;else{S.up[id]=1;added=true}}
   if(added){S.at=Date.now();store()}
   if(!cloud||added||(S.at||0)>(cloud.at||0)){const r=await sb.from('hq').upsert({user_id:uidNow,data:S});if(r.error)throw r.error}
-  localStorage.setItem('hq-synced',uidNow);say(missed?'Words synced, a photo or video didn’t upload':'Synced 💗')
+  localStorage.setItem('hq-synced',uidNow);
+  if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
+   try{sessionStorage.removeItem(pendingGuestPsycheKey)}
+   catch(e){console.error('Could not clear synced quiz protection from this tab:',e)}
+   pendingGuestPsyche=null;pendingGuestPsycheKey=null;pendingGuestPsycheUserId=null;
+  }
+  say(missed?'Words synced, a photo or video didn’t upload':'Synced 💗')
  }catch(e){say('Not synced yet. Saved on this device.')}
  busy=false;if(again){again=false;sync()}}
 let sessionActive=false,sessionLocked=false,sessionLocking=false,idleTimer=null,promptTimer=null;
@@ -185,13 +205,55 @@ for(const eventName of ['pointerdown','keydown','wheel','touchstart'])
  addEventListener(eventName,registerActivity,{passive:true});
 function maybeOpenPsycheOnboarding(){
  if(previewMode||!sessionActive)return;
- if(S.psyche?.result?.completed){
-  if(!S.psyche.onboardingShown){S.psyche.onboardingShown=true;save()}
-  return;
- }
- if(S.psyche?.onboardingShown)return;
+ if(S.psyche?.result?.completed)return;
  S.psyche=S.psyche||{answers:{}};
- S.psyche.onboardingShown=true;page='Psyche Dive';save();render();
+ S.psyche.onboardingShown=true;S.psyche.onboardingFlowVersion=1;
+ page='Psyche Dive';
+ onboardingStage=Object.keys(S.psyche.answers||{}).length?'quiz':'intro';
+ save();render();
+}
+function startGuestPsyche(){
+ guestQuizFlow=true;onboardingStage='intro';page='Psyche Dive';
+ try{S.psyche=JSON.parse(sessionStorage.getItem(PSYCHE_PREVIEW_KEY))||{answers:{}}}
+ catch(e){console.error('Guest Psyche Dive progress could not be read:',e);S.psyche={answers:{}}}
+ $('gate').hidden=true;$('err').textContent='';render();
+}
+function openLoginGate(){
+ clearInterval(introTypingTimer);introTypingTimer=null;
+ $('gate').querySelector('p').textContent=sb?'Private. Please sign in.':localStorage.getItem('hq-lock')?'Private. Please sign in.':'Create a password for this device to save your profile.';
+ $('guest-quiz').hidden=guestQuizFlow;
+ $('back-to-psyche').hidden=!guestQuizFlow;
+ $('gate').hidden=false;$('pw').focus();
+}
+function returnToGuestPsyche(){
+ $('gate').hidden=true;$('err').textContent='';$('guest-quiz').hidden=false;render();
+}
+function finishGuestSignIn(userId){
+ if(!guestQuizFlow)return false;
+ const pendingUserId=userId||uidNow;
+ if(sb&&pendingUserId){
+  pendingGuestPsyche=JSON.parse(JSON.stringify(S.psyche));
+  pendingGuestPsycheUserId=pendingUserId;
+  pendingGuestPsycheKey=PSYCHE_PENDING_PREFIX+pendingUserId;
+  try{sessionStorage.setItem(pendingGuestPsycheKey,JSON.stringify(pendingGuestPsyche))}
+  catch(e){console.error('Temporary cloud-sync protection could not be saved:',e);toast('Your quiz is saved on this device, but cloud sync protection could not be stored in this tab. Keep this tab open until sync completes.')}
+ }
+ guestQuizFlow=false;
+ try{sessionStorage.removeItem(PSYCHE_PREVIEW_KEY)}
+ catch(e){console.error('Could not clear temporary Psyche Dive progress:',e)}
+ S.psyche=S.psyche||{answers:{}};
+ S.psyche.onboardingShown=true;S.psyche.onboardingFlowVersion=1;
+ onboardingStage=S.psyche.result?.completed?'result':'quiz';page='Psyche Dive';
+ resetIdleTimer();save();render();
+ if(uidNow)setTimeout(sync,0);
+ return true;
+}
+function beginPsycheQuiz(){
+ clearInterval(introTypingTimer);introTypingTimer=null;
+ onboardingStage='quiz';page='Psyche Dive';render();
+}
+function enterApp(){
+ onboardingStage=null;page='Today';render();
 }
 function resetPsychePreview(){
  const core=getPsycheCore();
@@ -205,6 +267,18 @@ function exitPsychePreview(){
  location.replace(destination.href);
 }
 let ac;
+function typewriterTick(index){
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  const oscillator=ac.createOscillator(),gain=ac.createGain();
+  oscillator.type='square';oscillator.frequency.value=index%2?760:620;
+  gain.gain.setValueAtTime(.018,ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.018);
+  oscillator.connect(gain).connect(ac.destination);
+  oscillator.start();oscillator.stop(ac.currentTime+.02);
+ }catch(e){console.error('Could not play the welcome typing sound:',e)}
+}
 function pop(){ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();
  // mouse click: a sharp press, then a quieter release
  [[0,.5],[.07,.3]].forEach(([at,vol])=>{const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.012),ac.sampleRate),a=b.getChannelData(0);
@@ -378,10 +452,31 @@ function showWelcome(){
     h('button',{className:'main',textContent:'Enter Divinity Sync',onclick:()=>box.remove()}))));
  document.body.append(box);
 }
+const psycheIntroText='This is your space to get to know yourself, name what matters, and shape a life that feels like yours. We will begin with the Psyche Dive, one thoughtful question at a time.';
+function psycheIntro(){
+ const copy=h('p',{id:'psyche-intro-copy',className:'psyche-intro-copy',ariaLive:'polite'});
+ const begin=h('button',{className:'main',textContent:'Begin your welcome',onclick:()=>{
+  clearInterval(introTypingTimer);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){copy.textContent=psycheIntroText;begin.textContent='Continue to Psyche Dive';begin.onclick=beginPsycheQuiz;return}
+  copy.textContent='';copy.setAttribute('aria-live','off');copy.classList.add('typing');begin.disabled=true;
+  let index=0;
+  introTypingTimer=setInterval(()=>{
+   copy.textContent=psycheIntroText.slice(0,++index);
+   typewriterTick(index);
+   if(index>=psycheIntroText.length){clearInterval(introTypingTimer);introTypingTimer=null;copy.classList.remove('typing');copy.setAttribute('aria-live','polite');begin.disabled=false;begin.textContent='Continue to Psyche Dive';begin.onclick=beginPsycheQuiz}
+  },32);
+ }});
+ const actions=[begin];
+ if(guestQuizFlow)actions.push(h('button',{textContent:'Already have a profile? Log in',onclick:openLoginGate}));
+ return [card('Welcome to Divinity Sync',
+  h('p',{className:'quiz-kicker',textContent:'A little space for your next chapter'}),
+  copy,h('div',{className:'row'},...actions))];
+}
 function psychePage(){
  const core=getPsycheCore(),PSYCHE_QUESTIONS=getPsycheQuestions();
  if(!core||!PSYCHE_QUESTIONS.length)return[card('Psyche Dive',h('p',{textContent:'Preparing your personalized quiz…'}))];
  if(psycheMigrationError)return[card('Psyche Dive',h('p',{role:'alert',textContent:'Your saved quiz was created by a newer version. Your answers have not been changed; update the app before opening this quiz.'}))];
+ if(onboardingStage==='intro')return psycheIntro();
  S.psyche.answers=S.psyche.answers||{};
  const answers=S.psyche.answers;
  const isAnswered=(question,answer)=>{
@@ -408,6 +503,7 @@ function psychePage(){
    result.tieChoices?.length>1&&h('p',{textContent:`Close matches: ${result.tieChoices.join(' · ')}. Choose the voice that feels most like you.`}),
    h('div',{className:'script-tools'},
     h('button',{className:'main',textContent:'View my welcome',onclick:showWelcome}),
+    !previewMode&&h('button',{textContent:guestQuizFlow?'Log in to save my profile':'Enter Divinity Sync',onclick:guestQuizFlow?openLoginGate:enterApp}),
     h('button',{textContent:'Retake quiz',onclick:async()=>{if(await sure('Retake the Psyche Dive?')){S.psyche=core.migratePsycheState({answers:{}}).state;save();render()}}}),
     h('button',{textContent:'Change tone settings',onclick:async()=>{const tone=await ask('Tone depth: deep, direct, or balanced',result.tone?.depth||'balanced');if(['deep','direct','balanced'].includes(tone)){result.tone={...result.tone,depth:tone};S.psyche.result=result;save();render()}else if(tone!==null)toast('Choose deep, direct, or balanced.')}})),
    h('h2',{textContent:'Persona matches'}),...cards)];
@@ -420,7 +516,9 @@ function psychePage(){
   try{
    const result=scorePsyche();
    result.era=`${result.persona} Era`;
-   S.psyche.result=result;S.psyche.completed=true;delete S.psyche.current;save();return psychePage();
+   S.psyche.result=result;S.psyche.completed=true;delete S.psyche.current;
+   if(onboardingStage==='quiz'||guestQuizFlow)onboardingStage='result';
+   save();return psychePage();
   }catch(e){console.error('Could not score Psyche Dive:',e);toast('Your answers could not be scored. Please review your quiz answers.');return[card('Psyche Dive',h('p',{textContent:'Please check your saved answers and try again.'}))]}
  }
  const question=PSYCHE_QUESTIONS[nextIndex],choices=question.choices;
@@ -535,22 +633,24 @@ function studio(){const t=S.theme,set=(k,v)=>{t[k]=v;save();render()},css=getCom
 function render(fresh){calendar.fresh=fresh;shown=key();applyTheme();
  if(previewMode)page='Psyche Dive';
  const P=allPages();if(!P[page])page='Today';
- const navigation=previewMode
-  ?[h('button',{textContent:'Psyche Dive · Preview',ariaCurrent:true,disabled:true}),
-    h('button',{textContent:'Reset preview',onclick:resetPsychePreview}),
-    h('button',{textContent:'Exit preview',onclick:exitPsychePreview})]
+ const psycheFlow=previewMode||guestQuizFlow||onboardingStage!==null||page==='Psyche Dive';
+ document.body.classList.toggle('psyche-flow',psycheFlow);
+ const navigation=psycheFlow?[]
   :[...order().filter(p=>p==='Style'||!S.hidden[p]).map(p=>h('button',{textContent:label(p),ariaCurrent:p===page,onclick:async()=>{page=p;render()}})),
     h('button',{textContent:'+ New page',onclick:async()=>{const n=await ask('Name your new page');if(n){const id='b'+uid();S.boards.push({id,name:n});page=id;save();render()}}})];
  $('nav').replaceChildren(...navigation);
- $('undo').hidden=previewMode;$('backup').disabled=previewMode;$('restore').disabled=previewMode;
+ $('undo').hidden=psycheFlow;$('backup').hidden=psycheFlow;$('restore').hidden=psycheFlow;$('lock').hidden=psycheFlow;
  const pageContent=P[page]();
  $('main').replaceChildren(
   ...(previewMode?[h('aside',{className:'preview-banner',role:'status'},
    h('strong',{textContent:'Testing preview only'}),
-   h('p',{textContent:'Your quiz answers stay in this tab and will not change your saved profile.'}))]:[]),
+   h('p',{textContent:'Your quiz answers stay in this tab and will not change your saved profile.'}),
+   h('div',{className:'psyche-preview-tools'},
+    h('button',{textContent:'Reset preview',onclick:resetPsychePreview}),
+    h('button',{textContent:'Exit preview',onclick:exitPsychePreview})))] : []),
   ...pageContent);
  if(previewMode&&psychePreviewError){toast('The temporary preview data was unreadable; a fresh preview has started.');psychePreviewError=null}
- decorate()}
+ if(!psycheFlow)decorate()}
 const newDay=()=>{if(shown!==key())render()};
 document.onvisibilitychange=newDay;setInterval(newDay,30000);
 const ids=()=>[...Object.values(S.logs).flat().filter(r=>r.media).map(r=>r.id),...Object.values(S.stickers).flat().filter(t=>t.img).map(t=>t.img)];
@@ -610,25 +710,30 @@ $('file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;
  save();render();toast('Your backup is restored.');
  }catch(x){console.error('Backup restore failed:',x);toast(x instanceof SyntaxError?'That file is not valid JSON.':x.message||'That backup couldn’t be restored.')}finally{e.target.value=''}};
 render();
+$('guest-quiz').onclick=startGuestPsyche;
+$('back-to-psyche').onclick=returnToGuestPsyche;
 // without Supabase: a screen lock for this device (only a scrambled hash is kept)
 if(!sb)say('This device only. Sync isn’t set up yet.');
 if(!sb){const PK='hq-lock',gate=$('gate'),first=!localStorage.getItem(PK);
  const hash=async(p,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:200000},k,256))))};
- $('email').remove();gate.hidden=false;
+ $('email').remove();gate.hidden=previewMode;
  gate.querySelector('p').textContent=first?'Create a password for this device.':'Private. Please sign in.';
  $('login').onsubmit=async e=>{e.preventDefault();const saved=JSON.parse(localStorage.getItem(PK)),salt=saved?saved.salt:uid()+uid(),x=await hash($('pw').value,salt);$('pw').value='';
   if(saved&&saved.x!==x){$('err').textContent='That’s not it. Try again.';return}
   if(!saved)localStorage.setItem(PK,JSON.stringify({salt,x}));
   gate.hidden=true;$('err').textContent='';sessionActive=true;sessionLocked=false;sessionLocking=false;
+  if(finishGuestSignIn())return;
   resetIdleTimer();maybeOpenPsycheOnboarding()};
  $('lock').onclick=()=>location.reload()}
 else $('lock').hidden=true;
 if(sb){
  sb.auth.onAuthStateChange((_,session)=>{
   const id=session&&session.user.id,authenticated=!!id&&!sessionLocked;
+  if(previewMode){$('gate').hidden=true;return}
   $('gate').hidden=authenticated;$('out').hidden=!authenticated;
   if(id!==uidNow){
    uidNow=id;
+   if(id)restorePendingGuestPsyche(id);
    if(id&&!sessionLocked)setTimeout(async()=>{await sync();maybeOpenPsycheOnboarding()},0);
   }
   if(authenticated){sessionActive=true;resetIdleTimer()}
@@ -636,12 +741,13 @@ if(sb){
  });
  $('login').onsubmit=async e=>{
   e.preventDefault();const wasLocked=sessionLocked;
-  const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pw').value});
+  const{data,error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pw').value});
   $('err').textContent=error?error.message:'';$('pw').value='';
   if(error)return;
   sessionLocked=false;sessionLocking=false;sessionActive=true;$('gate').hidden=true;$('out').hidden=false;
   $('gate').querySelector('p').textContent='Private. Please sign in.';
   resetIdleTimer();
+  if(finishGuestSignIn(data?.user?.id))return;
   if(wasLocked)setTimeout(async()=>{await sync();maybeOpenPsycheOnboarding()},0);
  };
  $('out').onclick=async()=>{const{error}=await sb.auth.signOut();if(error){console.error('Sign-out failed:',error);toast('Could not sign out. Please try again.')}};
