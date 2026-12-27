@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
-    "check": "node --check src/core/psyche-engine.js && node --check src/core/welcome-generator.js && node --check src/core/ai-welcome.js && node --check src/core/state-schema.js && node --check src/core/index.js && node --check src/services/state-repository.js && node --check src/data/divine-content.js && node --check src/data/psyche-questions.js && node --check src/browser.js && node --input-type=module --check < supabase/functions/psyche-welcome/index.ts",
+    "check": "node --check src/core/psyche-engine.js && node --check src/core/welcome-generator.js && node --check src/core/ai-welcome.js && node --check src/core/state-schema.js && node --check src/core/index.js && node --check src/services/state-repository.js && node --check src/services/profile-repository.js && node --check src/data/divine-content.js && node --check src/data/psyche-questions.js && node --check src/browser.js && node --input-type=module --check < supabase/functions/psyche-welcome/index.ts",
     "serve": "python3 -m http.server 4173"
   },
   "engines": {
