@@ -49,6 +49,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 @media(max-width:420px){.psyche-summary{grid-template-columns:1fr}.welcome-reveal{padding:14px 10px 30px}}
 .session-prompt{position:fixed;inset:0;z-index:60;background:#0006;display:grid;place-items:center;padding:20px}.session-dialog{width:min(380px,92vw);background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:20px;box-shadow:6px 6px 0 var(--soft)}.preview-banner{background:var(--lilac);border:1.5px dashed var(--ink);border-radius:14px;padding:12px;margin:12px 0}
 body.psyche-flow{padding-top:12px}body.psyche-flow .wrap>section:first-child,body.psyche-flow .wrap>.row,body.psyche-flow #tray,body.psyche-flow .wrap>section:last-child{display:none}body.psyche-flow .wrap{max-width:620px}body.psyche-flow main>section{margin-top:12px}.psyche-intro-copy{min-height:5.5em;white-space:pre-wrap;line-height:1.7}.psyche-intro-copy.typing::after{content:"";display:inline-block;width:2px;height:1em;background:var(--o);vertical-align:-.12em;margin-left:2px;animation:caret .75s steps(2) infinite}@keyframes caret{50%{opacity:0}}.psyche-preview-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ai-welcome-panel{border:1.5px dashed var(--o);border-radius:14px;padding:14px;margin-top:16px;background:var(--card)}.ai-welcome-output{display:grid;gap:8px;margin-top:12px}.ai-welcome-output p{margin:4px 0}
 </style><style id="custom"></style></head><body><div class="wrap">
 <section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
 <section class="row"><button id="backup">Save a backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json" hidden><button id="lock">Lock</button></section>
@@ -66,6 +67,7 @@ const KEY='hq-v1',PSYCHE_PREVIEW_KEY='hq-psyche-preview',PSYCHE_PENDING_PREFIX='
 const previewMode=new URLSearchParams(location.search).get('preview')==='psyche';
 const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000;
 let onboardingStage=previewMode?'intro':null,guestQuizFlow=false,introTypingTimer=null;
+let aiWelcomeOutput=null,aiWelcomeLoading=false,aiWelcomeError=null;
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==false));return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const key=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
@@ -269,14 +271,16 @@ function exitPsychePreview(){
 let ac;
 function typewriterTick(index){
  try{
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const AudioContext=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContext)return;
+  ac=ac||new AudioContext();
   if(ac.state==='suspended')ac.resume();
-  const oscillator=ac.createOscillator(),gain=ac.createGain();
-  oscillator.type='square';oscillator.frequency.value=index%2?760:620;
-  gain.gain.setValueAtTime(.018,ac.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.018);
-  oscillator.connect(gain).connect(ac.destination);
-  oscillator.start();oscillator.stop(ac.currentTime+.02);
+  const buffer=ac.createBuffer(1,Math.floor(ac.sampleRate*.012),ac.sampleRate);
+  const samples=buffer.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length);
+  const source=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();
+  source.buffer=buffer;filter.type='highpass';filter.frequency.value=1200+(index%4)*90;
+  gain.gain.value=.035;source.connect(filter).connect(gain).connect(ac.destination);source.start();
  }catch(e){console.error('Could not play the welcome typing sound:',e)}
 }
 function pop(){ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();
@@ -421,7 +425,7 @@ function scorePsyche(){
  return core.scorePsyche({answers:psycheAnswers()});
 }
 function choosePsychPersona(name){
- try{S.psyche.result=getPsycheCore().choosePersona(S.psyche.result,name);save();render()}
+ try{S.psyche.result=getPsycheCore().choosePersona(S.psyche.result,name);aiWelcomeOutput=null;save();render()}
  catch(e){console.error('Could not select Psyche Dive persona:',e);toast('That persona could not be selected. Please try again.')}
 }
 function generatedPsychScript(){
@@ -451,6 +455,43 @@ function showWelcome(){
     h('button',{textContent:'♡ Hear it again',onclick:()=>{S.psyche.scriptVariant=(Number(S.psyche.scriptVariant||0)+1)%6;save();box.remove();showWelcome()}}),
     h('button',{className:'main',textContent:'Enter Divinity Sync',onclick:()=>box.remove()}))));
  document.body.append(box);
+}
+async function generateAIWelcome(result){
+ if(aiWelcomeLoading||previewMode||guestQuizFlow||!sb||!uidNow||!sessionActive)return;
+ aiWelcomeLoading=true;aiWelcomeError=null;render();
+ try{
+  const core=getPsycheCore(),body=core.createAIWelcomePayload(result);
+  const{data,error}=await sb.functions.invoke('psyche-welcome',{body:{consent:true,preferences:body}});
+  if(error)throw error;
+  aiWelcomeOutput=core.validateAIWelcomeResponse(data?.welcome);
+ }catch(e){
+  console.error('AI welcome generation failed:',e);
+  aiWelcomeError='AI couldn’t create a welcome right now. Your local welcome is still available.';
+ }finally{aiWelcomeLoading=false;render()}
+}
+function aiWelcomePanel(result){
+ const enabled=!!sb&&!!uidNow&&sessionActive&&!guestQuizFlow&&!previewMode;
+ const consent=h('input',{type:'checkbox',id:'ai-welcome-consent',disabled:!enabled});
+ const generate=h('button',{className:'main',textContent:aiWelcomeLoading?'Creating your welcome…':'Generate with AI',
+  disabled:!enabled||aiWelcomeLoading||!consent.checked,onclick:()=>generateAIWelcome(result)});
+ consent.onchange=()=>{generate.disabled=!enabled||aiWelcomeLoading||!consent.checked};
+ const output=aiWelcomeOutput&&h('div',{className:'ai-welcome-output'},
+  ...[['Trust line',aiWelcomeOutput.trust],['Opener',aiWelcomeOutput.opener],['Insight',aiWelcomeOutput.insight],
+   ['Focus',aiWelcomeOutput.focus],['Closing',aiWelcomeOutput.closing]]
+   .map(([label,text])=>h('p',{},h('strong',{textContent:`${label}: `}),document.createTextNode(text))),
+  h('button',{textContent:'Clear AI welcome',onclick:()=>{aiWelcomeOutput=null;render()}}));
+ const unavailable=previewMode?'AI is disabled in preview mode.':
+  guestQuizFlow?'Sign in after the quiz to use the optional AI welcome.':
+   !sb?'AI requires the signed-in cloud profile.':
+    !uidNow?'Sign in to use the optional AI welcome.':'';
+ return h('div',{className:'ai-welcome-panel'},
+  h('h2',{textContent:'Optional AI welcome'}),
+  h('p',{textContent:'If you opt in, Divinity Sync sends only your persona, selected focus areas, style modifiers, and tone settings to OpenAI through a secure server function. Your individual quiz answers and journal data are not sent. OpenAI processes the request; the generated welcome stays in this tab and is not saved.'}),
+  h('label',{className:'row'},consent,h('span',{textContent:'I agree to send these Psyche Dive preferences to OpenAI for this welcome.'})),
+  h('div',{className:'row'},generate),
+  unavailable&&h('p',{textContent:unavailable}),
+  aiWelcomeError&&h('p',{role:'alert',textContent:aiWelcomeError}),
+  output);
 }
 const psycheIntroText='This is your space to get to know yourself, name what matters, and shape a life that feels like yours. We will begin with the Psyche Dive, one thoughtful question at a time.';
 function psycheIntro(){
@@ -504,9 +545,9 @@ function psychePage(){
    h('div',{className:'script-tools'},
     h('button',{className:'main',textContent:'View my welcome',onclick:showWelcome}),
     !previewMode&&h('button',{textContent:guestQuizFlow?'Log in to save my profile':'Enter Divinity Sync',onclick:guestQuizFlow?openLoginGate:enterApp}),
-    h('button',{textContent:'Retake quiz',onclick:async()=>{if(await sure('Retake the Psyche Dive?')){S.psyche=core.migratePsycheState({answers:{}}).state;save();render()}}}),
-    h('button',{textContent:'Change tone settings',onclick:async()=>{const tone=await ask('Tone depth: deep, direct, or balanced',result.tone?.depth||'balanced');if(['deep','direct','balanced'].includes(tone)){result.tone={...result.tone,depth:tone};S.psyche.result=result;save();render()}else if(tone!==null)toast('Choose deep, direct, or balanced.')}})),
-   h('h2',{textContent:'Persona matches'}),...cards)];
+    h('button',{textContent:'Retake quiz',onclick:async()=>{if(await sure('Retake the Psyche Dive?')){S.psyche=core.migratePsycheState({answers:{}}).state;aiWelcomeOutput=null;save();render()}}}),
+    h('button',{textContent:'Change tone settings',onclick:async()=>{const tone=await ask('Tone depth: deep, direct, or balanced',result.tone?.depth||'balanced');if(['deep','direct','balanced'].includes(tone)){result.tone={...result.tone,depth:tone};S.psyche.result=result;aiWelcomeOutput=null;save();render()}else if(tone!==null)toast('Choose deep, direct, or balanced.')}})),
+   h('h2',{textContent:'Persona matches'}),...cards,aiWelcomePanel(result))];
  }
  const answeredCount=PSYCHE_QUESTIONS.filter((question,index)=>isAnswered(question,answers[index])).length;
  let nextIndex=Number.isInteger(S.psyche.current)&&S.psyche.current>=0&&S.psyche.current<PSYCHE_QUESTIONS.length
@@ -732,6 +773,7 @@ if(sb){
   if(previewMode){$('gate').hidden=true;return}
   $('gate').hidden=authenticated;$('out').hidden=!authenticated;
   if(id!==uidNow){
+   aiWelcomeOutput=null;aiWelcomeError=null;
    uidNow=id;
    if(id)restorePendingGuestPsyche(id);
    if(id&&!sessionLocked)setTimeout(async()=>{await sync();maybeOpenPsycheOnboarding()},0);

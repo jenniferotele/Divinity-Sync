@@ -135,15 +135,16 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Keep the original HTML prototype and sound effects as the fallback.
 - [x] Cover scoring, tie handling, preference mapping, migration, and script generation with unit tests; verify the quiz flow in a browser.
 
-## Next implementation - AI Divine Assistant
+## AI Divine Assistant - implementation ready, deployment pending
 
-- Add a secure server-side model integration; never place provider secrets in the static browser app.
-- Ask for explicit opt-in before sending quiz-derived personalization, and disclose exactly which fields are sent and which provider processes them.
-- Keep journals, finances, health details, and other unrelated personal data out of prompts by default.
-- Preserve the local deterministic welcome generator when AI is unavailable, disabled, or declined.
-- Record provider/model configuration outside the repository and give users a way to disable AI and clear AI-generated content.
+- [x] Add an authenticated Supabase Edge Function that calls OpenAI without exposing the provider key in the browser.
+- [x] Require per-generation consent and disclose the provider and exact quiz-derived fields sent.
+- [x] Exclude raw answers and unrelated journal, finance, and health data from the request.
+- [x] Preserve the local deterministic welcome on failure; keep generated AI text in memory only.
+- [x] Validate request/response shapes and add unit coverage for minimization and malformed output.
+- [ ] Configure the OpenAI secrets in Supabase and deploy `psyche-welcome`.
 
-**Acceptance:** provider and data-sharing choices are explicit; the model credential stays server-side; requests contain only consented, relevant Psyche Dive data; timeouts and provider errors leave the local app usable.
+**Acceptance:** user choices are explicit; the model credential stays server-side; requests contain only consented Psyche Dive preferences; timeouts and provider errors leave the local app usable.
 
 ## Foundation slice status
 
@@ -154,4 +155,4 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Browser module boundary is loaded without changing the existing prototype behavior.
 - [x] Inline quiz integrated with the shared catalog, scoring engine, and welcome generator.
 - [x] Psyche Dive saved-state migration and backup validation added.
-- [ ] Broader application schema migrations — after the AI assistant foundation.
+- [ ] Broader application schema migrations — next product slice after AI deployment.

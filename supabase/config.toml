@@ -1,0 +1,2 @@
+[functions.psyche-welcome]
+verify_jwt = true
