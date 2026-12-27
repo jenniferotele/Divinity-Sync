@@ -10,15 +10,34 @@ The local welcome generator always works. An optional OpenAI welcome is availabl
 
 ### Enable the optional AI welcome
 
-The function requires an authenticated Supabase session. Never paste an API key into this repository, `index.html`, or a chat message. In the Supabase dashboard, open the project's **Edge Functions → Secrets** and add `OPENAI_API_KEY` plus `OPENAI_MODEL` (for example, `gpt-4.1-mini`), then deploy `psyche-welcome` with the Supabase CLI. Alternatively, link the CLI to the app's project and set the secrets from a private env file stored outside the repository:
+The function requires an authenticated Supabase session. Do these steps when you are ready to turn on AI:
 
-```bash
-supabase link --project-ref zarvbjkfzlzlevrxczfw
-supabase secrets set --env-file /path/to/private-openai.env
-supabase functions deploy psyche-welcome
-```
+1. Go to [OpenAI API keys](https://platform.openai.com/api-keys), sign in, create a key, and copy it. Do not send it in chat and do not paste it into this repository.
+2. Open the [Divinity Sync Supabase project](https://supabase.com/dashboard/project/zarvbjkfzlzlevrxczfw).
+3. In the left menu, open **Edge Functions → Secrets** (or **Project Settings → Edge Functions → Secrets**, if that is where the dashboard shows it) and add two secrets:
+   - Name: `OPENAI_API_KEY`; value: paste the key you created at OpenAI.
+   - Name: `OPENAI_MODEL`; value: `gpt-4.1-mini`.
+4. On your computer, open a terminal in the project folder—the folder containing `index.html` and `supabase/`.
+5. Sign in to the Supabase CLI and connect it to the project. `npx` may ask to download the CLI; allow it. Follow the `login` prompt. If it asks for a personal access token, create one in [Supabase Account → Access Tokens](https://supabase.com/dashboard/account/tokens) and paste it only into the terminal. If linking asks for the database password, use the Supabase project's database password—not the OpenAI key.
 
-The private env file should define `OPENAI_API_KEY` and `OPENAI_MODEL` (for example, `gpt-4.1-mini`). Never commit that file or paste the key into `index.html`. Without the deployed function and secrets, AI generation fails safely and the deterministic local welcome remains available.
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref zarvbjkfzlzlevrxczfw
+   ```
+
+6. Deploy the function from that same project folder:
+
+   ```bash
+   npx supabase functions deploy psyche-welcome
+   ```
+
+7. Open Divinity Sync, sign in, complete the Psyche Dive, check the consent box, and select **Generate with AI**.
+
+The API key is stored only in Supabase secrets; it does not belong in `index.html`, GitHub, or this chat. You do not need to create an `.env` file when using the dashboard steps above. The local deterministic welcome remains available if setup is incomplete.
+
+## Profile sync policy
+
+When a cloud profile already exists at first sign-in, the app keeps a local recovery copy and adopts the cloud profile; if none exists, it seeds the cloud from local data. Later syncs compare the profile's `at` values (client epoch milliseconds); the newer copy wins. Identical timestamp ties are treated as already synced. If both copies have the same timestamp but different content, sync pauses without overwriting either copy. The on-device version stays active; editing and saving it gives it a newer timestamp to choose it. This client-clock policy is a foundation; server timestamps and per-feature conflict resolution remain future work.
 
 ## Modular foundation
 
