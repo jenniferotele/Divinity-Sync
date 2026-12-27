@@ -47,6 +47,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 .psyche-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.psyche-summary div{background:var(--mint);border-radius:12px;padding:10px}.psyche-summary div:nth-child(even){background:var(--lilac)}.script-tools{display:flex;gap:8px;flex-wrap:wrap}
 @keyframes welcome-in{from{opacity:0}to{opacity:1}}@keyframes slot-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-width:420px){.psyche-summary{grid-template-columns:1fr}.welcome-reveal{padding:14px 10px 30px}}
+.session-prompt{position:fixed;inset:0;z-index:60;background:#0006;display:grid;place-items:center;padding:20px}.session-dialog{width:min(380px,92vw);background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:20px;box-shadow:6px 6px 0 var(--soft)}.preview-banner{background:var(--lilac);border:1.5px dashed var(--ink);border-radius:14px;padding:12px;margin:12px 0}
 </style><style id="custom"></style></head><body><div class="wrap">
 <section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
 <section class="row"><button id="backup">Save a backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json" hidden><button id="lock">Lock</button></section>
@@ -60,7 +61,9 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 // Paste your two values from Supabase (see SETUP.md). Never paste your password or the service_role key here.
 const SUPABASE_URL='https://zarvbjkfzlzlevrxczfw.supabase.co';
 const SUPABASE_KEY='sb_publishable_WVrsR_iEg2UiuK2heOO_KQ_Mf5ldI6h';
-const KEY='hq-v1',$=id=>document.getElementById(id);
+const KEY='hq-v1',PSYCHE_PREVIEW_KEY='hq-psyche-preview',$=id=>document.getElementById(id);
+const previewMode=new URLSearchParams(location.search).get('preview')==='psyche';
+const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000;
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==false));return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const key=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
@@ -75,12 +78,16 @@ const defaults=()=>({
  spirit:items([['Prayer time'],['Read scripture'],['Gratitude: 3 things']]),
  growth:items([['French lesson'],['Coding practice'],['Chess puzzle'],['Philosophy reading']])});
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-let psycheMigrationError=null;
+let psycheMigrationError=null,psychePreviewError=null;
 function fill(){
  S.tabs=S.tabs||[{name:'Body goals',plan:'',days:{}}];S.lists=S.lists||defaults();S.done=S.done||{};S.logs=S.logs||{};
  S.psyche=S.psyche&&typeof S.psyche==='object'&&!Array.isArray(S.psyche)?S.psyche:{};
  for(const k of ['tx','bills','grocery','recipes','boards','looks'])S[k]=S[k]||[];
  for(const k of ['theme','collage','names','hidden','gone','extra','stickers'])S[k]=S[k]||{};
+ if(previewMode){
+  try{S.psyche=JSON.parse(sessionStorage.getItem(PSYCHE_PREVIEW_KEY))||{answers:{}}}
+  catch(e){psychePreviewError=e;S.psyche={answers:{}};console.error('Psyche preview state could not be read:',e)}
+ }
  if(window.DivinitySyncCore){
   try{S.psyche=window.DivinitySyncCore.migratePsycheState(S.psyche).state;psycheMigrationError=null}
   catch(e){psycheMigrationError=e;console.error('Psyche Dive state migration failed; saved data was preserved:',e)}
@@ -101,8 +108,8 @@ const sure=t=>pop2(t,null);
 // save buttons still work where form submitting is blocked
 document.addEventListener('click',e=>{const b=e.target.closest('form button');if(!b||b.type==='button')return;e.preventDefault();if(b.form.reportValidity())b.form.dispatchEvent(new Event('submit',{cancelable:true}))});
 const undo=[];let last=JSON.stringify(S),lastAt=0,before=null;
-const save=()=>{const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,''),a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error('Local save failed:',e);toast('Couldn’t save. Make a backup now.');return false}};
+const save=()=>{if(previewMode){store();return}const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,'') ,a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
+const store=()=>{try{if(previewMode)sessionStorage.setItem(PSYCHE_PREVIEW_KEY,JSON.stringify(S.psyche));else localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error(previewMode?'Psyche preview save failed:':'Local save failed:',e);toast(previewMode?'Your preview progress could not be saved in this tab.':'Couldn’t save. Make a backup now.');return false}};
 // photos and videos live in IndexedDB
 const db=new Promise((ok,no)=>{const r=indexedDB.open('hq',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const media=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('m',mode),r=fn(t.objectStore('m'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no})};
@@ -112,7 +119,7 @@ const say=t=>$('status').textContent=t;
 async function getMedia(id){let b=await media('readonly',s=>s.get(id));
  if(!b&&uidNow){const{data}=await sb.storage.from('media').download(`${uidNow}/${id}`);if(data){b=data;await media('readwrite',s=>s.put(b,id))}}return b}
 async function sync(){
- if(!uidNow)return;if(busy){again=true;return}busy=true;say('Syncing…');
+ if(previewMode||!uidNow)return;if(busy){again=true;return}busy=true;say('Syncing…');
  try{const{data,error}=await sb.from('hq').select('data').maybeSingle();if(error)throw error;
   const cloud=data&&data.data,first=localStorage.getItem('hq-synced')!==uidNow;
   const typing=document.activeElement&&document.activeElement.matches('textarea,input:not([type=checkbox])');
@@ -125,6 +132,78 @@ async function sync(){
   localStorage.setItem('hq-synced',uidNow);say(missed?'Words synced, a photo or video didn’t upload':'Synced 💗')
  }catch(e){say('Not synced yet. Saved on this device.')}
  busy=false;if(again){again=false;sync()}}
+let sessionActive=false,sessionLocked=false,sessionLocking=false,idleTimer=null,promptTimer=null;
+function clearSessionTimers(){
+ clearTimeout(idleTimer);idleTimer=null;clearInterval(promptTimer);promptTimer=null;
+}
+function resetIdleTimer(){
+ clearTimeout(idleTimer);idleTimer=null;
+ if(!sessionActive||$('session-prompt'))return;
+ idleTimer=setTimeout(showSessionPrompt,SESSION_IDLE_MS);
+}
+function showSessionPrompt(){
+ if(!sessionActive)return;
+ let remaining=Math.ceil(SESSION_CONFIRM_MS/1000);
+ const clock=h('strong',{textContent:`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`,ariaLive:'polite'});
+ const prompt=h('div',{id:'session-prompt',className:'session-prompt'},
+  h('section',{className:'session-dialog',role:'alertdialog',ariaModal:'true',ariaLabel:'Session inactivity check'},
+   h('h2',{textContent:'Still here?'}),h('p',{},'For your privacy, we’ll lock your session in ',clock,'.'),
+   h('div',{className:'row'},
+    h('button',{className:'main',textContent:'Yes, keep me signed in',onclick:()=>{clearSessionTimers();prompt.remove();resetIdleTimer()}}),
+    h('button',{textContent:'Lock now',onclick:()=>lockSession()}))));
+ document.body.append(prompt);
+ prompt.querySelector('button').focus();
+ promptTimer=setInterval(()=>{
+  remaining--;
+  if(remaining<=0){lockSession();return}
+  clock.textContent=`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
+ },1000);
+}
+async function lockSession(){
+ if(sessionLocking)return;
+ sessionLocking=true;sessionActive=false;sessionLocked=true;clearSessionTimers();
+ $('session-prompt')?.remove();$('pw').value='';$('gate').hidden=false;$('out').hidden=true;
+ $('gate').querySelector('p').textContent='Your session timed out. Please sign in again.';
+ if(previewMode){
+  try{sessionStorage.removeItem(PSYCHE_PREVIEW_KEY)}
+  catch(e){console.error('Could not clear the temporary quiz preview:',e)}
+ }
+ if(!sb){location.reload();return}
+ $('err').textContent='Your session timed out. Please sign in again.';
+ try{
+  const{error}=await sb.auth.signOut();
+  if(error)throw error;
+ }catch(e){
+  console.error('Could not sign out after inactivity timeout:',e);
+  $('err').textContent='Your app is locked, but sign-out could not complete. Sign in again to continue.';
+ }
+}
+function registerActivity(){
+ if(sessionActive&&!$('session-prompt'))resetIdleTimer();
+}
+for(const eventName of ['pointerdown','keydown','wheel','touchstart'])
+ addEventListener(eventName,registerActivity,{passive:true});
+function maybeOpenPsycheOnboarding(){
+ if(previewMode||!sessionActive)return;
+ if(S.psyche?.result?.completed){
+  if(!S.psyche.onboardingShown){S.psyche.onboardingShown=true;save()}
+  return;
+ }
+ if(S.psyche?.onboardingShown)return;
+ S.psyche=S.psyche||{answers:{}};
+ S.psyche.onboardingShown=true;page='Psyche Dive';save();render();
+}
+function resetPsychePreview(){
+ const core=getPsycheCore();
+ if(!core){toast('The quiz is still loading. Try resetting the preview again in a moment.');return}
+ S.psyche=core.migratePsycheState({answers:{}}).state;save();render();
+}
+function exitPsychePreview(){
+ try{sessionStorage.removeItem(PSYCHE_PREVIEW_KEY)}
+ catch(e){console.error('Could not clear the temporary quiz preview:',e);toast('The preview data could not be cleared from this tab.')}
+ const destination=new URL(location.href);destination.searchParams.delete('preview');
+ location.replace(destination.href);
+}
 let ac;
 function pop(){ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();
  // mouse click: a sharp press, then a quieter release
@@ -454,10 +533,24 @@ function studio(){const t=S.theme,set=(k,v)=>{t[k]=v;save();render()},css=getCom
    ...S.looks.map(l=>line(l.name,h('button',{textContent:'Use',onclick:async()=>{S.theme={...l.theme};save();render()}}),del(()=>S.looks=S.looks.filter(y=>y!==l)))),
    h('button',{className:'main',textContent:'Restore the original look',onclick:async()=>{S.theme={};save();render()}}))]}
 function render(fresh){calendar.fresh=fresh;shown=key();applyTheme();
+ if(previewMode)page='Psyche Dive';
  const P=allPages();if(!P[page])page='Today';
- $('nav').replaceChildren(...order().filter(p=>p==='Style'||!S.hidden[p]).map(p=>h('button',{textContent:label(p),ariaCurrent:p===page,onclick:async()=>{page=p;render()}})),
-  h('button',{textContent:'+ New page',onclick:async()=>{const n=await ask('Name your new page');if(n){const id='b'+uid();S.boards.push({id,name:n});page=id;save();render()}}}));
- $('main').replaceChildren(...P[page]());decorate()}
+ const navigation=previewMode
+  ?[h('button',{textContent:'Psyche Dive · Preview',ariaCurrent:true,disabled:true}),
+    h('button',{textContent:'Reset preview',onclick:resetPsychePreview}),
+    h('button',{textContent:'Exit preview',onclick:exitPsychePreview})]
+  :[...order().filter(p=>p==='Style'||!S.hidden[p]).map(p=>h('button',{textContent:label(p),ariaCurrent:p===page,onclick:async()=>{page=p;render()}})),
+    h('button',{textContent:'+ New page',onclick:async()=>{const n=await ask('Name your new page');if(n){const id='b'+uid();S.boards.push({id,name:n});page=id;save();render()}}})];
+ $('nav').replaceChildren(...navigation);
+ $('undo').hidden=previewMode;$('backup').disabled=previewMode;$('restore').disabled=previewMode;
+ const pageContent=P[page]();
+ $('main').replaceChildren(
+  ...(previewMode?[h('aside',{className:'preview-banner',role:'status'},
+   h('strong',{textContent:'Testing preview only'}),
+   h('p',{textContent:'Your quiz answers stay in this tab and will not change your saved profile.'}))]:[]),
+  ...pageContent);
+ if(previewMode&&psychePreviewError){toast('The temporary preview data was unreadable; a fresh preview has started.');psychePreviewError=null}
+ decorate()}
 const newDay=()=>{if(shown!==key())render()};
 document.onvisibilitychange=newDay;setInterval(newDay,30000);
 const ids=()=>[...Object.values(S.logs).flat().filter(r=>r.media).map(r=>r.id),...Object.values(S.stickers).flat().filter(t=>t.img).map(t=>t.img)];
@@ -525,17 +618,38 @@ if(!sb){const PK='hq-lock',gate=$('gate'),first=!localStorage.getItem(PK);
  gate.querySelector('p').textContent=first?'Create a password for this device.':'Private. Please sign in.';
  $('login').onsubmit=async e=>{e.preventDefault();const saved=JSON.parse(localStorage.getItem(PK)),salt=saved?saved.salt:uid()+uid(),x=await hash($('pw').value,salt);$('pw').value='';
   if(saved&&saved.x!==x){$('err').textContent='That’s not it. Try again.';return}
-  if(!saved)localStorage.setItem(PK,JSON.stringify({salt,x}));gate.hidden=true;$('err').textContent=''};
+  if(!saved)localStorage.setItem(PK,JSON.stringify({salt,x}));
+  gate.hidden=true;$('err').textContent='';sessionActive=true;sessionLocked=false;sessionLocking=false;
+  resetIdleTimer();maybeOpenPsycheOnboarding()};
  $('lock').onclick=()=>location.reload()}
 else $('lock').hidden=true;
 if(sb){
- sb.auth.onAuthStateChange((_,session)=>{const id=session&&session.user.id;$('gate').hidden=!!id;$('out').hidden=!id;if(id!==uidNow){uidNow=id;if(id)setTimeout(sync)}});
- $('login').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pw').value});$('err').textContent=error?error.message:'';$('pw').value=''};
- $('out').onclick=()=>sb.auth.signOut();
+ sb.auth.onAuthStateChange((_,session)=>{
+  const id=session&&session.user.id,authenticated=!!id&&!sessionLocked;
+  $('gate').hidden=authenticated;$('out').hidden=!authenticated;
+  if(id!==uidNow){
+   uidNow=id;
+   if(id&&!sessionLocked)setTimeout(async()=>{await sync();maybeOpenPsycheOnboarding()},0);
+  }
+  if(authenticated){sessionActive=true;resetIdleTimer()}
+  else{sessionActive=false;clearSessionTimers()}
+ });
+ $('login').onsubmit=async e=>{
+  e.preventDefault();const wasLocked=sessionLocked;
+  const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pw').value});
+  $('err').textContent=error?error.message:'';$('pw').value='';
+  if(error)return;
+  sessionLocked=false;sessionLocking=false;sessionActive=true;$('gate').hidden=true;$('out').hidden=false;
+  $('gate').querySelector('p').textContent='Private. Please sign in.';
+  resetIdleTimer();
+  if(wasLocked)setTimeout(async()=>{await sync();maybeOpenPsycheOnboarding()},0);
+ };
+ $('out').onclick=async()=>{const{error}=await sb.auth.signOut();if(error){console.error('Sign-out failed:',error);toast('Could not sign out. Please try again.')}};
  addEventListener('focus',sync);addEventListener('online',sync);setInterval(()=>document.hidden||sync(),30000);
 }
 addEventListener('divinitysync:core-ready',()=>{
  fill();store();render();
  if(psycheMigrationError)toast('Saved quiz data needs a newer app version; your answers were preserved.');
 });
+if(previewMode&&psychePreviewError)toast('The temporary preview data was unreadable; a fresh preview has started.');
 </script></body></html>
