@@ -48,7 +48,13 @@ Plain JavaScript modules are the first implementation layer. The framework remai
 
 ## Phase 2 - data and synchronization
 
-- Add schema versioning and migrations.
+### Versioned state foundation
+
+- [x] Add an app-state schema version and migrate legacy local, cloud, and backup data forward.
+- [x] Preserve unrecognized state fields and pause writes when stored data uses an unsupported schema.
+- [ ] Define domain-specific repositories, timestamps, conflict resolution, offline states, and sensitive-data deletion.
+
+- Expand the versioned app envelope with entity-specific migrations.
 - Replace ad hoc writes with validated repository operations.
 - Define timestamp and conflict-resolution rules.
 - Make media uploads resumable and retryable.
@@ -155,4 +161,5 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Browser module boundary is loaded without changing the existing prototype behavior.
 - [x] Inline quiz integrated with the shared catalog, scoring engine, and welcome generator.
 - [x] Psyche Dive saved-state migration and backup validation added.
-- [ ] Broader application schema migrations — next product slice after AI deployment.
+- [x] Begin Phase 2 with a versioned app-state envelope; AI service deployment remains a separate setup prerequisite.
+- [ ] Broader domain schema migrations and synchronization policies.
