@@ -52,10 +52,11 @@ Plain JavaScript modules are the first implementation layer. The framework remai
 
 - [x] Add an app-state schema version and migrate legacy local, cloud, and backup data forward.
 - [x] Preserve unrecognized state fields and pause writes when stored data uses an unsupported schema.
+- [x] Route local profile reads and writes through a schema-validating repository.
 - [ ] Define domain-specific repositories, timestamps, conflict resolution, offline states, and sensitive-data deletion.
 
 - Expand the versioned app envelope with entity-specific migrations.
-- Replace ad hoc writes with validated repository operations.
+- Move cloud persistence and feature-specific writes behind validated repository operations.
 - Define timestamp and conflict-resolution rules.
 - Make media uploads resumable and retryable.
 - Add offline, sync-paused, conflict, and maintenance states.
@@ -162,4 +163,5 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Inline quiz integrated with the shared catalog, scoring engine, and welcome generator.
 - [x] Psyche Dive saved-state migration and backup validation added.
 - [x] Begin Phase 2 with a versioned app-state envelope; AI service deployment remains a separate setup prerequisite.
+- [x] Add a local app-state repository for validated reads and writes.
 - [ ] Broader domain schema migrations and synchronization policies.
