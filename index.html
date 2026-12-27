@@ -65,9 +65,10 @@ const SUPABASE_URL='https://zarvbjkfzlzlevrxczfw.supabase.co';
 const SUPABASE_KEY='sb_publishable_WVrsR_iEg2UiuK2heOO_KQ_Mf5ldI6h';
 const KEY='hq-v1',PSYCHE_PREVIEW_KEY='hq-psyche-preview',PSYCHE_PENDING_PREFIX='hq-psyche-pending:',$=id=>document.getElementById(id);
 const previewMode=new URLSearchParams(location.search).get('preview')==='psyche';
-const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000;
+const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000,INTRO_TYPING_INTERVAL_MS=40;
 let onboardingStage=previewMode?'intro':null,guestQuizFlow=false,introTypingTimer=null;
 let aiWelcomeOutput=null,aiWelcomeLoading=false,aiWelcomeError=null;
+const APP_STATE_READ_ONLY_MESSAGE='Saved app data could not be read safely. Changes are paused to protect it.';
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==false));return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const key=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
@@ -81,7 +82,11 @@ const defaults=()=>({
  lsat:items([['Logical Reasoning set'],['Reading Comprehension passage'],['Review missed questions']]),
  spirit:items([['Prayer time'],['Read scripture'],['Gratitude: 3 things']]),
  growth:items([['French lesson'],['Coding practice'],['Chess puzzle'],['Philosophy reading']])});
-let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let S={},appStateMigrationError=null;
+try{
+ const saved=localStorage.getItem(KEY);
+ S=saved?JSON.parse(saved):{};
+}catch(e){appStateMigrationError=e;console.error('Saved app data migration failed; writes are paused:',e)}
 let psycheMigrationError=null,psychePreviewError=null;
 function fill(){
  S.tabs=S.tabs||[{name:'Body goals',plan:'',days:{}}];S.lists=S.lists||defaults();S.done=S.done||{};S.logs=S.logs||{};
@@ -113,8 +118,8 @@ const sure=t=>pop2(t,null);
 document.addEventListener('click',e=>{const b=e.target.closest('form button');if(!b||b.type==='button')return;e.preventDefault();if(b.form.reportValidity())b.form.dispatchEvent(new Event('submit',{cancelable:true}))});
 const undo=[];let last=JSON.stringify(S),lastAt=0,before=null;
 const temporaryPsycheMode=()=>previewMode||guestQuizFlow;
-const save=()=>{if(temporaryPsycheMode()){store();return}const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,'') ,a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
-const store=()=>{try{if(temporaryPsycheMode())sessionStorage.setItem(PSYCHE_PREVIEW_KEY,JSON.stringify(S.psyche));else localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error(temporaryPsycheMode()?'Psyche preview save failed:':'Local save failed:',e);toast(temporaryPsycheMode()?'Your quiz progress could not be saved in this tab.':'Couldn’t save. Make a backup now.');return false}};
+const save=()=>{if(appStateMigrationError&&!temporaryPsycheMode()){say(APP_STATE_READ_ONLY_MESSAGE);return}if(temporaryPsycheMode()){store();return}const now=JSON.stringify(S),bare=j=>j.replace(/"at":\d+,?/,'') ,a=document.activeElement,typed=a&&a.matches('textarea,input:not([type=checkbox])');if(bare(now)!==bare(last)){if(!typed||Date.now()-lastAt>1000){undo.push(last);if(undo.length>50)undo.shift()}last=now;lastAt=Date.now()}S.at=Date.now();store();clearTimeout(save.t);save.t=setTimeout(sync,800)};
+const store=()=>{if(appStateMigrationError&&!temporaryPsycheMode())return false;try{if(temporaryPsycheMode())sessionStorage.setItem(PSYCHE_PREVIEW_KEY,JSON.stringify(S.psyche));else localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){console.error(temporaryPsycheMode()?'Psyche preview save failed:':'Local save failed:',e);toast(temporaryPsycheMode()?'Your quiz progress could not be saved in this tab.':'Couldn’t save. Make a backup now.');return false}};
 // photos and videos live in IndexedDB
 const db=new Promise((ok,no)=>{const r=indexedDB.open('hq',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const media=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('m',mode),r=fn(t.objectStore('m'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no})};
@@ -132,11 +137,13 @@ const say=t=>$('status').textContent=t;
 async function getMedia(id){let b=await media('readonly',s=>s.get(id));
  if(!b&&uidNow){const{data}=await sb.storage.from('media').download(`${uidNow}/${id}`);if(data){b=data;await media('readwrite',s=>s.put(b,id))}}return b}
 async function sync(){
- if(temporaryPsycheMode()||!uidNow)return;if(busy){again=true;return}busy=true;say('Syncing…');
+ if(temporaryPsycheMode()||!uidNow||appStateMigrationError||!window.DivinitySyncCore)return;if(busy){again=true;return}busy=true;say('Syncing…');
  try{const{data,error}=await sb.from('hq').select('data').maybeSingle();if(error)throw error;
-  const cloud=data&&data.data,first=localStorage.getItem('hq-synced')!==uidNow;
+  const cloudMigration=data&&data.data?window.DivinitySyncCore.migrateAppState(data.data):null;
+  const cloud=cloudMigration&&cloudMigration.state,first=localStorage.getItem('hq-synced')!==uidNow;
   const typing=document.activeElement&&document.activeElement.matches('textarea,input:not([type=checkbox])');
-  if(cloud&&!typing&&!$('dlg')&&(first||(cloud.at||0)>(S.at||0))){if(first)localStorage.setItem('hq-before-sync',JSON.stringify(S));S=cloud;fill();undo.length=0;last=JSON.stringify(S);before=null;tab=0;store();render()}
+  let cloudSelected=false;
+  if(cloud&&!typing&&!$('dlg')&&(first||(cloud.at||0)>(S.at||0))){if(first)localStorage.setItem('hq-before-sync',JSON.stringify(S));S=cloud;cloudSelected=true;fill();undo.length=0;last=JSON.stringify(S);before=null;tab=0;store();render()}
   if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
    S.psyche=pendingGuestPsyche;S.at=Date.now();last=JSON.stringify(S);store();
   }
@@ -144,7 +151,7 @@ async function sync(){
   for(const id of ids()){if(S.up[id])continue;const b=await media('readonly',s=>s.get(id));if(!b)continue;
    const r=await sb.storage.from('media').upload(`${uidNow}/${id}`,b,{upsert:true,contentType:b.type});if(r.error)missed=true;else{S.up[id]=1;added=true}}
   if(added){S.at=Date.now();store()}
-  if(!cloud||added||(S.at||0)>(cloud.at||0)){const r=await sb.from('hq').upsert({user_id:uidNow,data:S});if(r.error)throw r.error}
+  if(!cloud||added||(S.at||0)>(cloud.at||0)||(cloudSelected&&cloudMigration.changed)){const r=await sb.from('hq').upsert({user_id:uidNow,data:S});if(r.error)throw r.error}
   localStorage.setItem('hq-synced',uidNow);
   if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
    try{sessionStorage.removeItem(pendingGuestPsycheKey)}
@@ -152,7 +159,9 @@ async function sync(){
    pendingGuestPsyche=null;pendingGuestPsycheKey=null;pendingGuestPsycheUserId=null;
   }
   say(missed?'Words synced, a photo or video didn’t upload':'Synced 💗')
- }catch(e){say('Not synced yet. Saved on this device.')}
+ }catch(e){say(e instanceof RangeError&&e.message.includes('newer schema version')
+  ?'Cloud data uses a newer format. Sync is paused to protect it.'
+  :'Not synced yet. Saved on this device.')}
  busy=false;if(again){again=false;sync()}}
 let sessionActive=false,sessionLocked=false,sessionLocking=false,idleTimer=null,promptTimer=null;
 function clearSessionTimers(){
@@ -505,7 +514,7 @@ function psycheIntro(){
    copy.textContent=psycheIntroText.slice(0,++index);
    typewriterTick(index);
    if(index>=psycheIntroText.length){clearInterval(introTypingTimer);introTypingTimer=null;copy.classList.remove('typing');copy.setAttribute('aria-live','polite');begin.disabled=false;begin.textContent='Continue to Psyche Dive';begin.onclick=beginPsycheQuiz}
-  },32);
+  },INTRO_TYPING_INTERVAL_MS);
  }});
  const actions=[begin];
  if(guestQuizFlow)actions.push(h('button',{textContent:'Already have a profile? Log in',onclick:openLoginGate}));
@@ -699,7 +708,8 @@ const BACKUP_FORMAT='divinity-sync-backup',BACKUP_VERSION=1;
 function readBackup(value){
  const wrapped=value&&value.format===BACKUP_FORMAT;
  if(wrapped&&value.version!==BACKUP_VERSION)throw Error('This backup version is not supported.');
- const data=wrapped?value.data:value,files=value&&value.files!==undefined?value.files:{};
+ let data=wrapped?value.data:value;const files=value&&value.files!==undefined?value.files:{};
+ data=window.DivinitySyncCore.migrateAppState(data).state;
  const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
  if(!record(data)||!Array.isArray(data.tabs)||!data.tabs.length||
   data.tabs.some(t=>!record(t)||typeof t.name!=='string'||!record(t.days)))
@@ -796,8 +806,14 @@ if(sb){
  addEventListener('focus',sync);addEventListener('online',sync);setInterval(()=>document.hidden||sync(),30000);
 }
 addEventListener('divinitysync:core-ready',()=>{
+ if(!appStateMigrationError){
+  try{S=window.DivinitySyncCore.migrateAppState(S).state}
+  catch(e){appStateMigrationError=e;console.error('Saved app data migration failed; writes are paused:',e)}
+ }
  fill();store();render();
  if(psycheMigrationError)toast('Saved quiz data needs a newer app version; your answers were preserved.');
+ if(appStateMigrationError){$('backup').disabled=true;$('restore').disabled=true;say(APP_STATE_READ_ONLY_MESSAGE)}
 });
+if(appStateMigrationError){$('backup').disabled=true;$('restore').disabled=true;say(APP_STATE_READ_ONLY_MESSAGE)}
 if(previewMode&&psychePreviewError)toast('The temporary preview data was unreadable; a fresh preview has started.');
 </script></body></html>

@@ -10,7 +10,7 @@ The local welcome generator always works. An optional OpenAI welcome is availabl
 
 ### Enable the optional AI welcome
 
-The function requires an authenticated Supabase session. From the repository root, link the Supabase CLI to the app's project, set `OPENAI_API_KEY` and `OPENAI_MODEL` as Supabase secrets using a private env file outside the repository, then deploy the function:
+The function requires an authenticated Supabase session. Never paste an API key into this repository, `index.html`, or a chat message. In the Supabase dashboard, open the project's **Edge Functions → Secrets** and add `OPENAI_API_KEY` plus `OPENAI_MODEL` (for example, `gpt-4.1-mini`), then deploy `psyche-welcome` with the Supabase CLI. Alternatively, link the CLI to the app's project and set the secrets from a private env file stored outside the repository:
 
 ```bash
 supabase link --project-ref zarvbjkfzlzlevrxczfw
@@ -22,7 +22,7 @@ The private env file should define `OPENAI_API_KEY` and `OPENAI_MODEL` (for exam
 
 ## Modular foundation
 
-The app is served directly from the root `index.html`; its original prototype styling and sounds remain in place. The former `index (11).html` URL forwards to the root entry for older bookmarks. Shared, testable modules live under `src/core/` and `src/data/`, with a browser feature boundary at `src/browser.js`.
+The app is served directly from the root `index.html`; its original prototype styling and sounds remain in place. The former `index (11).html` URL forwards to the root entry for older bookmarks. Shared, testable modules live under `src/core/` and `src/data/`, with a browser feature boundary at `src/browser.js`. App state now carries a schema version; legacy state and backups migrate forward, while unknown newer versions are kept intact and writes are paused rather than downgrading them.
 
 ```bash
 npm test
