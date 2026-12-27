@@ -6,7 +6,19 @@ The Psyche Dive starts with a typed welcome, then moves into a focused quiz view
 
 After 30 minutes without activity, the app asks whether you are still there. Confirm within 60 seconds to keep working; otherwise it locks and requires sign-in again.
 
-The current welcome script is generated locally. AI responses are not enabled yet; the next implementation is a privacy-first, opt-in AI assistant behind a server-side provider integration, so no model secret is exposed in the static site.
+The local welcome generator always works. An optional OpenAI welcome is available after the Supabase Edge Function is deployed and configured. It asks for consent each time, sends only the selected persona, focus areas, modifiers, and tone, and keeps the generated text in the current tab. Individual answers and journals are not sent, and no OpenAI secret is stored in this static app.
+
+### Enable the optional AI welcome
+
+The function requires an authenticated Supabase session. From the repository root, link the Supabase CLI to the app's project, set `OPENAI_API_KEY` and `OPENAI_MODEL` as Supabase secrets using a private env file outside the repository, then deploy the function:
+
+```bash
+supabase link --project-ref zarvbjkfzlzlevrxczfw
+supabase secrets set --env-file /path/to/private-openai.env
+supabase functions deploy psyche-welcome
+```
+
+The private env file should define `OPENAI_API_KEY` and `OPENAI_MODEL` (for example, `gpt-4.1-mini`). Never commit that file or paste the key into `index.html`. Without the deployed function and secrets, AI generation fails safely and the deterministic local welcome remains available.
 
 ## Modular foundation
 
