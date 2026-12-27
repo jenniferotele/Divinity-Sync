@@ -22,7 +22,7 @@ The private env file should define `OPENAI_API_KEY` and `OPENAI_MODEL` (for exam
 
 ## Modular foundation
 
-The app is served directly from the root `index.html`; its original prototype styling and sounds remain in place. The former `index (11).html` URL forwards to the root entry for older bookmarks. Shared, testable modules live under `src/core/` and `src/data/`, with a browser feature boundary at `src/browser.js`. App state now carries a schema version; legacy state and backups migrate forward, while unknown newer versions are kept intact and writes are paused rather than downgrading them.
+The app is served directly from the root `index.html`; its original prototype styling and sounds remain in place. The former `index (11).html` URL forwards to the root entry for older bookmarks. Shared, testable modules live under `src/core/`, `src/data/`, and `src/services/`, with a browser feature boundary at `src/browser.js`. App state now carries a schema version; legacy state and backups migrate forward, while unknown newer versions are kept intact and writes are paused rather than downgrading them.
 
 ```bash
 npm test
