@@ -2,9 +2,11 @@
 
 ## Psyche Dive
 
-The app opens the Psyche Dive once for a signed-in profile that has not completed it; after that, the saved result is shown and the quiz can be retaken intentionally. Its 32-question catalog, scoring, and welcome generator use shared modules. To test a fresh run without changing the saved profile, open `/index.html?preview=psyche`; preview answers stay in that tab and are cleared when you exit.
+The Psyche Dive starts with a typed welcome, then moves into a focused quiz view without the app's editing or navigation controls. A guest can take the quiz before signing in; progress stays in that tab until sign-in saves it to the profile. Existing signed-in profiles see the quiz once, while completed users see their saved result and can retake it intentionally. Its 32-question catalog, scoring, and welcome generator use shared modules. To test a fresh run without changing the saved profile, open `/index.html?preview=psyche`; preview answers stay in that tab and are cleared when you exit.
 
 After 30 minutes without activity, the app asks whether you are still there. Confirm within 60 seconds to keep working; otherwise it locks and requires sign-in again.
+
+The current welcome script is generated locally. AI responses are not enabled yet; the next implementation is a privacy-first, opt-in AI assistant behind a server-side provider integration, so no model secret is exposed in the static site.
 
 ## Modular foundation
 
