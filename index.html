@@ -65,7 +65,7 @@ const SUPABASE_URL='https://zarvbjkfzlzlevrxczfw.supabase.co';
 const SUPABASE_KEY='sb_publishable_WVrsR_iEg2UiuK2heOO_KQ_Mf5ldI6h';
 const KEY='hq-v1',PSYCHE_PREVIEW_KEY='hq-psyche-preview',PSYCHE_PENDING_PREFIX='hq-psyche-pending:',$=id=>document.getElementById(id);
 const previewMode=new URLSearchParams(location.search).get('preview')==='psyche';
-const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000,INTRO_TYPING_INTERVAL_MS=60;
+const SESSION_IDLE_MS=30*60*1000,SESSION_CONFIRM_MS=60*1000;
 let onboardingStage=previewMode?'intro':null,guestQuizFlow=false,introTypingTimer=null;
 let aiWelcomeOutput=null,aiWelcomeLoading=false,aiWelcomeError=null;
 const APP_STATE_READ_ONLY_MESSAGE='Saved app data could not be read safely. Changes are paused to protect it.';
@@ -137,10 +137,9 @@ const say=t=>$('status').textContent=t;
 async function getMedia(id){let b=await media('readonly',s=>s.get(id));
  if(!b&&uidNow){const{data}=await sb.storage.from('media').download(`${uidNow}/${id}`);if(data){b=data;await media('readwrite',s=>s.put(b,id))}}return b}
 async function sync(){
- if(temporaryPsycheMode()||!uidNow||appStateMigrationError||!window.DivinitySyncCore)return;if(busy){again=true;return}busy=true;say('Syncing…');
- try{const{data,error}=await sb.from('hq').select('data').maybeSingle();if(error)throw error;
-  const cloudMigration=data&&data.data?window.DivinitySyncCore.migrateAppState(data.data):null;
-  const cloud=cloudMigration&&cloudMigration.state,first=localStorage.getItem('hq-synced')!==uidNow;
+ if(temporaryPsycheMode()||!uidNow||appStateMigrationError||!window.DivinitySyncCore||!window.DivinitySyncStorage)return;if(busy){again=true;return}busy=true;say('Syncing…');
+ try{const profileRepository=window.DivinitySyncStorage.createProfileRepository(sb,uidNow);
+  const cloudMigration=await profileRepository.read(),cloud=cloudMigration.state,first=localStorage.getItem('hq-synced')!==uidNow;
   const typing=document.activeElement&&document.activeElement.matches('textarea,input:not([type=checkbox])');
   let cloudSelected=false;
   if(cloud&&!typing&&!$('dlg')&&(first||(cloud.at||0)>(S.at||0))){if(first)localStorage.setItem('hq-before-sync',JSON.stringify(S));S=cloud;cloudSelected=true;fill();undo.length=0;last=JSON.stringify(S);before=null;tab=0;store();render()}
@@ -151,7 +150,7 @@ async function sync(){
   for(const id of ids()){if(S.up[id])continue;const b=await media('readonly',s=>s.get(id));if(!b)continue;
    const r=await sb.storage.from('media').upload(`${uidNow}/${id}`,b,{upsert:true,contentType:b.type});if(r.error)missed=true;else{S.up[id]=1;added=true}}
   if(added){S.at=Date.now();store()}
-  if(!cloud||added||(S.at||0)>(cloud.at||0)||(cloudSelected&&cloudMigration.changed)){const r=await sb.from('hq').upsert({user_id:uidNow,data:S});if(r.error)throw r.error}
+  if(!cloud||added||(S.at||0)>(cloud.at||0)||(cloudSelected&&cloudMigration.changed))await profileRepository.write(S);
   localStorage.setItem('hq-synced',uidNow);
   if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
    try{sessionStorage.removeItem(pendingGuestPsycheKey)}
@@ -230,7 +229,7 @@ function startGuestPsyche(){
  $('gate').hidden=true;$('err').textContent='';render();
 }
 function openLoginGate(){
- clearInterval(introTypingTimer);introTypingTimer=null;
+ clearTimeout(introTypingTimer);introTypingTimer=null;
  $('gate').querySelector('p').textContent=sb?'Private. Please sign in.':localStorage.getItem('hq-lock')?'Private. Please sign in.':'Create a password for this device to save your profile.';
  $('guest-quiz').hidden=guestQuizFlow;
  $('back-to-psyche').hidden=!guestQuizFlow;
@@ -260,7 +259,7 @@ function finishGuestSignIn(userId){
  return true;
 }
 function beginPsycheQuiz(){
- clearInterval(introTypingTimer);introTypingTimer=null;
+ clearTimeout(introTypingTimer);introTypingTimer=null;
  onboardingStage='quiz';page='Psyche Dive';render();
 }
 function enterApp(){
@@ -503,18 +502,28 @@ function aiWelcomePanel(result){
   output);
 }
 const psycheIntroText='This is your space to get to know yourself, name what matters, and shape a life that feels like yours. We will begin with the Psyche Dive, one thoughtful question at a time.';
+function introTypingDelay(character){
+ const variation=Math.round(Math.random()*80);
+ if(character==='.')return 430+variation*2;
+ if(character===','||character===';'||character===':')return 280+variation*2;
+ if(character===' ')return 90+variation;
+ return 145+variation;
+}
 function psycheIntro(){
  const copy=h('p',{id:'psyche-intro-copy',className:'psyche-intro-copy',ariaLive:'polite'});
  const begin=h('button',{className:'main',textContent:'Begin your welcome',onclick:()=>{
-  clearInterval(introTypingTimer);
+  clearTimeout(introTypingTimer);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){copy.textContent=psycheIntroText;begin.textContent='Continue to Psyche Dive';begin.onclick=beginPsycheQuiz;return}
   copy.textContent='';copy.setAttribute('aria-live','off');copy.classList.add('typing');begin.disabled=true;
   let index=0;
-  introTypingTimer=setInterval(()=>{
-   copy.textContent=psycheIntroText.slice(0,++index);
+  const typeNextCharacter=()=>{
+   const character=psycheIntroText[index++];
+   copy.textContent=psycheIntroText.slice(0,index);
    typewriterTick(index);
-   if(index>=psycheIntroText.length){clearInterval(introTypingTimer);introTypingTimer=null;copy.classList.remove('typing');copy.setAttribute('aria-live','polite');begin.disabled=false;begin.textContent='Continue to Psyche Dive';begin.onclick=beginPsycheQuiz}
-  },INTRO_TYPING_INTERVAL_MS);
+   if(index>=psycheIntroText.length){introTypingTimer=null;copy.classList.remove('typing');copy.setAttribute('aria-live','polite');begin.disabled=false;begin.textContent='Continue to Psyche Dive';begin.onclick=beginPsycheQuiz;return}
+   introTypingTimer=setTimeout(typeNextCharacter,introTypingDelay(character));
+  };
+  introTypingTimer=setTimeout(typeNextCharacter,introTypingDelay(psycheIntroText[0]));
  }});
  const actions=[begin];
  if(guestQuizFlow)actions.push(h('button',{textContent:'Already have a profile? Log in',onclick:openLoginGate}));
