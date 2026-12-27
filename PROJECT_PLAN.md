@@ -54,11 +54,11 @@ Plain JavaScript modules are the first implementation layer. The framework remai
 - [x] Preserve unrecognized state fields and pause writes when stored data uses an unsupported schema.
 - [x] Route local profile reads and writes through a schema-validating repository.
 - [x] Route signed-in cloud profile reads and writes through a user-scoped repository.
+- [x] Define profile sync conflict policy: initial sync preserves local data and adopts cloud; later sync uses the newer client epoch-millisecond timestamp, treats identical ties as already synced, and pauses on divergent ties.
 - [ ] Define domain-specific repositories, timestamps, conflict resolution, offline states, and sensitive-data deletion.
 
 - Expand the versioned app envelope with entity-specific migrations.
 - Move media and feature-specific writes behind validated repository operations.
-- Define timestamp and conflict-resolution rules.
 - Make media uploads resumable and retryable.
 - Add offline, sync-paused, conflict, and maintenance states.
 - Define sensitive-data encryption and deletion behavior.
@@ -166,4 +166,5 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Begin Phase 2 with a versioned app-state envelope; AI service deployment remains a separate setup prerequisite.
 - [x] Add a local app-state repository for validated reads and writes.
 - [x] Add a user-scoped cloud profile repository for the `hq` record.
+- [x] Define and test timestamp-based profile conflict handling.
 - [ ] Broader domain schema migrations and synchronization policies.

@@ -140,9 +140,17 @@ async function sync(){
  if(temporaryPsycheMode()||!uidNow||appStateMigrationError||!window.DivinitySyncCore||!window.DivinitySyncStorage)return;if(busy){again=true;return}busy=true;say('Syncing…');
  try{const profileRepository=window.DivinitySyncStorage.createProfileRepository(sb,uidNow);
   const cloudMigration=await profileRepository.read(),cloud=cloudMigration.state,first=localStorage.getItem('hq-synced')!==uidNow;
+  const resolution=window.DivinitySyncStorage.resolveProfileConflict(S,cloud,{firstSync:first});
+  if(resolution.action==='conflict'){
+   say('Sync paused: local and cloud edits share a timestamp. Your on-device copy is safe; edit and save it to sync this version.');
+   busy=false;if(again){again=false;sync()}return;
+  }
   const typing=document.activeElement&&document.activeElement.matches('textarea,input:not([type=checkbox])');
   let cloudSelected=false;
-  if(cloud&&!typing&&!$('dlg')&&(first||(cloud.at||0)>(S.at||0))){if(first)localStorage.setItem('hq-before-sync',JSON.stringify(S));S=cloud;cloudSelected=true;fill();undo.length=0;last=JSON.stringify(S);before=null;tab=0;store();render()}
+  if(cloud&&!typing&&!$('dlg')&&resolution.action==='cloud'){
+   if(resolution.preserveLocal)localStorage.setItem('hq-before-sync',JSON.stringify(S));
+   S=cloud;cloudSelected=true;fill();undo.length=0;last=JSON.stringify(S);before=null;tab=0;store();render()
+  }
   if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
    S.psyche=pendingGuestPsyche;S.at=Date.now();last=JSON.stringify(S);store();
   }
@@ -150,7 +158,7 @@ async function sync(){
   for(const id of ids()){if(S.up[id])continue;const b=await media('readonly',s=>s.get(id));if(!b)continue;
    const r=await sb.storage.from('media').upload(`${uidNow}/${id}`,b,{upsert:true,contentType:b.type});if(r.error)missed=true;else{S.up[id]=1;added=true}}
   if(added){S.at=Date.now();store()}
-  if(!cloud||added||(S.at||0)>(cloud.at||0)||(cloudSelected&&cloudMigration.changed))await profileRepository.write(S);
+  if(!cloud||added||resolution.action==='local'||(cloudSelected&&cloudMigration.changed)||(resolution.action==='same'&&cloudMigration.changed))await profileRepository.write(S);
   localStorage.setItem('hq-synced',uidNow);
   if(pendingGuestPsyche&&pendingGuestPsycheUserId===uidNow){
    try{sessionStorage.removeItem(pendingGuestPsycheKey)}
