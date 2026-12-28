@@ -51,7 +51,7 @@ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8p
 body.psyche-flow{padding-top:12px}body.psyche-flow .wrap>section:first-child,body.psyche-flow .wrap>.row,body.psyche-flow #tray,body.psyche-flow .wrap>section:last-child{display:none}body.psyche-flow .wrap{max-width:620px}body.psyche-flow main>section{margin-top:12px}.psyche-intro-copy{min-height:5.5em;white-space:pre-wrap;line-height:1.7}.psyche-intro-copy.typing::after{content:"";display:inline-block;width:2px;height:1em;background:var(--o);vertical-align:-.12em;margin-left:2px;animation:caret .75s steps(2) infinite}@keyframes caret{50%{opacity:0}}.psyche-preview-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ai-welcome-panel{border:1.5px dashed var(--o);border-radius:14px;padding:14px;margin-top:16px;background:var(--card)}.ai-welcome-output{display:grid;gap:8px;margin-top:12px}.ai-welcome-output p{margin:4px 0}
 </style><style id="custom"></style></head><body><div class="wrap">
-<section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
+<section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status" role="status" aria-live="polite">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
 <section class="row"><button id="backup">Save a backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json" hidden><button id="lock">Lock</button></section>
 </div>
 <div id="gate" hidden><form id="login"><h1>Divinity Sync</h1><p>Private. Please sign in.</p>
@@ -137,7 +137,9 @@ const say=t=>$('status').textContent=t;
 async function getMedia(id){let b=await media('readonly',s=>s.get(id));
  if(!b&&uidNow){const{data}=await sb.storage.from('media').download(`${uidNow}/${id}`);if(data){b=data;await media('readwrite',s=>s.put(b,id))}}return b}
 async function sync(){
- if(temporaryPsycheMode()||!uidNow||appStateMigrationError||!window.DivinitySyncCore||!window.DivinitySyncStorage)return;if(busy){again=true;return}busy=true;say('Syncing…');
+ if(temporaryPsycheMode()||!uidNow||appStateMigrationError||!window.DivinitySyncCore||!window.DivinitySyncStorage)return;
+ if(!navigator.onLine){say(window.DivinitySyncStorage.OFFLINE_SYNC_MESSAGE);return}
+ if(busy){again=true;return}busy=true;say('Syncing…');
  try{const profileRepository=window.DivinitySyncStorage.createProfileRepository(sb,uidNow);
   const cloudMigration=await profileRepository.read(),cloud=cloudMigration.state,first=localStorage.getItem('hq-synced')!==uidNow;
   const resolution=window.DivinitySyncStorage.resolveProfileConflict(S,cloud,{firstSync:first});
@@ -166,9 +168,7 @@ async function sync(){
    pendingGuestPsyche=null;pendingGuestPsycheKey=null;pendingGuestPsycheUserId=null;
   }
   say(missed?'Words synced, a photo or video didn’t upload':'Synced 💗')
- }catch(e){say(e instanceof RangeError&&e.message.includes('newer schema version')
-  ?'Cloud data uses a newer format. Sync is paused to protect it.'
-  :'Not synced yet. Saved on this device.')}
+ }catch(e){say(window.DivinitySyncStorage.getSyncFailureMessage(e,navigator.onLine))}
  busy=false;if(again){again=false;sync()}}
 let sessionActive=false,sessionLocked=false,sessionLocking=false,idleTimer=null,promptTimer=null;
 function clearSessionTimers(){
@@ -820,7 +820,9 @@ if(sb){
   if(wasLocked)setTimeout(async()=>{await sync();maybeOpenPsycheOnboarding()},0);
  };
  $('out').onclick=async()=>{const{error}=await sb.auth.signOut();if(error){console.error('Sign-out failed:',error);toast('Could not sign out. Please try again.')}};
- addEventListener('focus',sync);addEventListener('online',sync);setInterval(()=>document.hidden||sync(),30000);
+ addEventListener('focus',sync);addEventListener('online',sync);
+ addEventListener('offline',()=>{if(uidNow&&!temporaryPsycheMode())say(window.DivinitySyncStorage.OFFLINE_SYNC_MESSAGE)});
+ setInterval(()=>document.hidden||sync(),30000);
 }
 addEventListener('divinitysync:core-ready',()=>{
  try{
