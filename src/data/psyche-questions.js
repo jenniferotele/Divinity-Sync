@@ -1,4 +1,4 @@
-export const PSYCHE_QUESTIONNAIRE_VERSION = 1;
+export const PSYCHE_QUESTIONNAIRE_VERSION = 2;
 
 const choice = (text, axes = {}, personas = {}, modifiers = {}, extra = {}) => ({
   text,
@@ -144,18 +144,18 @@ export const PSYCHE_QUESTIONS = Object.freeze([
     choice('Visual and creative', {}, { Muse: 2, Icon: 1 }, { Mystic: 1 })
   ]),
   question('dream-aesthetic', 'Aesthetic', 'Pick your dream aesthetic:', [
-    choice('Coquette', { Glam: 2 }, { 'Hype Girl': 2, Icon: 1 }, { Romantic: 1 }),
-    choice('Dark femme', { Drama: 2 }, { Icon: 2, Challenger: 1 }, { Edgy: 1 }),
-    choice('Minimal luxe', { Structure: 2 }, { Icon: 2, Strategist: 1 }, { Formal: 1 }),
-    choice('Cottagecore', { Comfort: 2 }, { Muse: 2, Comforter: 1 }, { Serene: 1 }),
-    choice('Mystic', { Depth: 2 }, { Muse: 2, Scholar: 1 }, { Mystic: 1 }),
-    choice('Grunge glam', { Edge: 2 }, { Challenger: 2, Icon: 1 }, { Edgy: 1 })
+    choice('Coquette', { Glam: 2 }, { 'Hype Girl': 2, Icon: 1 }, { Romantic: 1 }, { aesthetic: 'Coquette' }),
+    choice('Dark femme', { Drama: 2 }, { Icon: 2, Challenger: 1 }, { Edgy: 1 }, { aesthetic: 'Dark femme' }),
+    choice('Minimal luxe', { Structure: 2 }, { Icon: 2, Strategist: 1 }, { Formal: 1 }, { aesthetic: 'Minimal luxe' }),
+    choice('Cottagecore', { Comfort: 2 }, { Muse: 2, Comforter: 1 }, { Serene: 1 }, { aesthetic: 'Cottagecore' }),
+    choice('Mystic', { Depth: 2 }, { Muse: 2, Scholar: 1 }, { Mystic: 1 }, { aesthetic: 'Mystic' }),
+    choice('Grunge glam', { Edge: 2 }, { Challenger: 2, Icon: 1 }, { Edgy: 1 }, { aesthetic: 'Grunge glam' })
   ]),
   question('color-palette', 'Aesthetic', 'Your color palette preference?', [
-    choice('Pastel and soft', { Comfort: 2 }, { Comforter: 2, Muse: 1 }, { Serene: 1 }),
-    choice('Jewel-toned', { Drama: 2 }, { Icon: 2, Muse: 1 }, { Mystic: 1 }),
-    choice('Neutrals', { Structure: 2 }, { Strategist: 2, Scholar: 1 }, { Formal: 1 }),
-    choice('Black and bold', { Edge: 2 }, { Challenger: 2, Icon: 1 }, { Edgy: 1 })
+    choice('Pastel and soft', { Comfort: 2 }, { Comforter: 2, Muse: 1 }, { Serene: 1 }, { palette: 'Pastel and soft' }),
+    choice('Jewel-toned', { Drama: 2 }, { Icon: 2, Muse: 1 }, { Mystic: 1 }, { palette: 'Jewel-toned' }),
+    choice('Neutrals', { Structure: 2 }, { Strategist: 2, Scholar: 1 }, { Formal: 1 }, { palette: 'Neutrals' }),
+    choice('Black and bold', { Edge: 2 }, { Challenger: 2, Icon: 1 }, { Edgy: 1 }, { palette: 'Black and bold' })
   ]),
   question('visual-clutter', 'Aesthetic', 'How much visual clutter do you enjoy?', [
     choice('Clean and minimal', { Structure: 2 }, { Strategist: 2, Scholar: 1 }, { Formal: 1 }),

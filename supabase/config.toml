@@ -1,2 +1,11 @@
 [functions.psyche-welcome]
 verify_jwt = true
+
+[functions.life-plan]
+verify_jwt = true
+
+[functions.grocery-scan]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true

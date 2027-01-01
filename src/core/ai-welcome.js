@@ -1,4 +1,5 @@
 import { FOCUS_PACKS, MODIFIERS, PERSONAS } from '../data/divine-content.js';
+import { PSYCHE_QUESTIONS } from '../data/psyche-questions.js';
 
 const TONE_OPTIONS = Object.freeze({
   depth: ['deep', 'direct', 'balanced'],
@@ -8,6 +9,10 @@ const TONE_OPTIONS = Object.freeze({
 });
 const WELCOME_SLOTS = ['trust', 'opener', 'insight', 'focus', 'closing'];
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const answerOption = (id, property) => PSYCHE_QUESTIONS.find(question => question.id === id)
+  ?.choices.map(choice => choice[property]).filter(Boolean) || [];
+const defaultAesthetic = answerOption('dream-aesthetic', 'aesthetic')[0];
+const defaultPalette = answerOption('color-palette', 'palette')[0];
 
 export function createAIWelcomePayload(result) {
   if (!isRecord(result)) throw new TypeError('A completed Psyche Dive result is required');
@@ -17,6 +22,8 @@ export function createAIWelcomePayload(result) {
     persona: result.activePersona || result.persona,
     focus: result.focus || [],
     modifiers: result.modifiers || [],
+    aesthetic: result.aesthetic || defaultAesthetic,
+    palette: result.palette || defaultPalette,
     tone: Object.fromEntries(Object.keys(TONE_OPTIONS)
       .map(key => [key, tone[key] || (key === 'formality' ? 'warm' : 'medium')]))
   });
@@ -24,7 +31,7 @@ export function createAIWelcomePayload(result) {
 
 export function validateAIWelcomePayload(value) {
   if (!isRecord(value) || Object.keys(value).some(key =>
-    !['persona', 'focus', 'modifiers', 'tone'].includes(key))) {
+    !['persona', 'focus', 'modifiers', 'aesthetic', 'palette', 'tone'].includes(key))) {
     throw new TypeError('AI welcome request contains unsupported fields');
   }
   if (typeof value.persona !== 'string' || !Object.hasOwn(PERSONAS, value.persona)) {
@@ -40,6 +47,12 @@ export function validateAIWelcomePayload(value) {
     || new Set(value.modifiers).size !== value.modifiers.length) {
     throw new TypeError('AI welcome request has invalid style modifiers');
   }
+  if (typeof value.aesthetic !== 'string' || !answerOption('dream-aesthetic', 'aesthetic').includes(value.aesthetic)) {
+    throw new TypeError('AI welcome request has an invalid aesthetic');
+  }
+  if (typeof value.palette !== 'string' || !answerOption('color-palette', 'palette').includes(value.palette)) {
+    throw new TypeError('AI welcome request has an invalid color palette');
+  }
   if (!isRecord(value.tone)
     || Object.keys(value.tone).length !== Object.keys(TONE_OPTIONS).length
     || Object.entries(TONE_OPTIONS).some(([key, options]) =>
@@ -51,6 +64,8 @@ export function validateAIWelcomePayload(value) {
     persona: value.persona,
     focus: [...value.focus],
     modifiers: [...value.modifiers],
+    aesthetic: value.aesthetic,
+    palette: value.palette,
     tone: { ...value.tone }
   };
 }

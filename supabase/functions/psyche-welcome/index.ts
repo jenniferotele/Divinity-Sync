@@ -27,8 +27,8 @@ Deno.serve(async request => {
   if (!request.headers.get('authorization')) return json({ error: 'Sign-in required' }, 401, origin);
 
   const apiKey = Deno.env.get('OPENAI_API_KEY');
-  const model = Deno.env.get('OPENAI_MODEL');
-  if (!apiKey || !model) return json({ error: 'AI service is not configured' }, 503, origin);
+  const model = Deno.env.get('OPENAI_MODEL') || 'gpt-4.1-mini';
+  if (!apiKey) return json({ error: 'AI service is not configured' }, 503, origin);
 
   let payload;
   try {
@@ -56,7 +56,7 @@ Deno.serve(async request => {
         messages: [
           {
             role: 'system',
-            content: 'Write a warm, concise five-part welcome for Divinity Sync using only the supplied structured preferences. Return only a JSON object with string fields trust, opener, insight, focus, and closing. Do not infer hidden traits, make diagnoses, give therapy or medical advice, claim confidentiality, or invent personal history. Keep each field to 1-2 sentences and respect the requested tone.'
+            content: 'Write a warm, concise five-part welcome for Divinity Sync using only the supplied structured preferences, including the selected aesthetic and palette. Return only a JSON object with string fields trust, opener, insight, focus, and closing. Do not infer hidden traits, make diagnoses, give therapy or medical advice, claim confidentiality, or invent personal history. Keep each field to 1-2 sentences and respect the requested tone.'
           },
           { role: 'user', content: JSON.stringify(payload) }
         ]

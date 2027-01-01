@@ -6,7 +6,7 @@ function comparableState(value, root = true) {
   if (!isRecord(value)) return value;
 
   return Object.fromEntries(Object.keys(value)
-    .filter(key => !(root && key === 'up'))
+    .filter(key => !(root && ['up', 'privateVault'].includes(key)))
     .sort()
     .map(key => [key, comparableState(value[key], false)]));
 }

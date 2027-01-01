@@ -12,6 +12,8 @@ const result = {
   activePersona: 'Muse',
   focus: ['Faith & Spirituality', 'Creativity & Hobbies'],
   modifiers: ['Mystic', 'Romantic'],
+  aesthetic: 'Mystic',
+  palette: 'Jewel-toned',
   tone: { depth: 'deep', humor: 'medium', emoji: 'low', formality: 'warm' },
   axes: { private: 12 },
   answers: { '0': 3 },
@@ -23,6 +25,8 @@ test('builds a minimized AI request without answers or other profile data', () =
     persona: 'Muse',
     focus: ['Faith & Spirituality', 'Creativity & Hobbies'],
     modifiers: ['Mystic', 'Romantic'],
+    aesthetic: 'Mystic',
+    palette: 'Jewel-toned',
     tone: { depth: 'deep', humor: 'medium', emoji: 'low', formality: 'warm' }
   });
 });

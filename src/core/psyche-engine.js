@@ -92,6 +92,8 @@ export function scorePsyche({
   let teachingStyle = null;
   let nudges = null;
   let reflection = null;
+  let aesthetic = null;
+  let palette = null;
 
   for (let index = 0; index < questions.length; index++) {
     const question = questions[index];
@@ -109,6 +111,8 @@ export function scorePsyche({
       if (choice.teachingStyle) teachingStyle = choice.teachingStyle;
       if (choice.nudges) nudges = choice.nudges;
       if (choice.reflection) reflection = choice.reflection;
+      if (choice.aesthetic) aesthetic = choice.aesthetic;
+      if (choice.palette) palette = choice.palette;
     }
   }
 
@@ -165,6 +169,8 @@ export function scorePsyche({
     teachingStyle,
     nudges,
     reflection,
+    aesthetic,
+    palette,
     tone,
     completed: requireComplete
   };

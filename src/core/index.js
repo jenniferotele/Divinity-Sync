@@ -1,6 +1,14 @@
 export * from './psyche-engine.js';
+export * from './psyche-personalization.js';
+export * from './grocery-import.js';
+export * from './life-planner.js';
+export * from './ai-life-plan.js';
+export * from './grocery-scan.js';
+export * from './psyche-adaptation.js';
+export * from './autonomous-planner.js';
 export * from './welcome-generator.js';
 export * from './ai-welcome.js';
 export * from './state-schema.js';
+export * from './typing-rhythm.js';
 export { FOCUS_PACKS, MODIFIERS, PERSONAS } from '../data/divine-content.js';
 export { PSYCHE_QUESTIONS, PSYCHE_QUESTIONNAIRE_VERSION } from '../data/psyche-questions.js';

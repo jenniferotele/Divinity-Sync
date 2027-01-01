@@ -6,6 +6,7 @@ import {
   scorePsyche,
   validatePsycheAnswers
 } from '../../src/core/psyche-engine.js';
+import { createPsychePersonalization } from '../../src/core/psyche-personalization.js';
 import {
   PSYCHE_QUESTIONS,
   PSYCHE_QUESTIONNAIRE_VERSION
@@ -107,6 +108,8 @@ test('scores all 32 catalog questions and applies saved preferences', () => {
   assert.equal(result.teachingStyle, 'Structured');
   assert.equal(result.nudges, 'enabled');
   assert.equal(result.reflection, 'daily');
+  assert.equal(result.aesthetic, 'Coquette');
+  assert.equal(result.palette, 'Pastel and soft');
   assert.equal(result.questionnaireVersion, PSYCHE_QUESTIONNAIRE_VERSION);
 });
 
@@ -119,6 +122,24 @@ test('requires exactly three focus answers', () => {
 
   assert.throws(() => scorePsyche({ answers: tooFew }), /at least 3 answers/);
   assert.throws(() => scorePsyche({ answers: tooMany }), /at most 3 answers/);
+});
+
+test('maps quiz aesthetic, palette, and focus into editable app settings', () => {
+  const answers = Object.fromEntries(PSYCHE_QUESTIONS.map((question, index) => [
+    index,
+    question.multiple ? [0, 1, 2] : 0
+  ]));
+  answers[PSYCHE_QUESTIONS.findIndex(question => question.id === 'dream-aesthetic')] = 4;
+  answers[PSYCHE_QUESTIONS.findIndex(question => question.id === 'color-palette')] = 1;
+  const result = scorePsyche({ answers });
+  const personalized = createPsychePersonalization(result);
+
+  assert.equal(personalized.aesthetic, 'Mystic');
+  assert.equal(personalized.palette, 'Jewel-toned');
+  assert.equal(personalized.theme.pattern, 'grid');
+  assert.equal(personalized.theme.o, '#a43d70');
+  assert.deepEqual(personalized.focus, result.focus);
+  assert.throws(() => createPsychePersonalization({ ...result, palette: 'unknown' }), /unknown color palette/);
 });
 
 test('migrates legacy progress and regenerates complete saved results', () => {

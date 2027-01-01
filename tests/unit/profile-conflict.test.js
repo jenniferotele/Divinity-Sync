@@ -21,6 +21,13 @@ test('treats identical timestamped state as synced despite local upload metadata
   assert.deepEqual(resolveProfileConflict(local, cloud), { action: 'same', preserveLocal: false });
 });
 
+test('ignores randomized vault envelopes when comparing decrypted profile state', () => {
+  const local = { at: 100, profile: { name: 'Jen' }, privateVault: { iv: 'local' } };
+  const cloud = { at: 100, profile: { name: 'Jen' }, privateVault: { iv: 'cloud' } };
+
+  assert.deepEqual(resolveProfileConflict(local, cloud), { action: 'same', preserveLocal: false });
+});
+
 test('pauses on divergent edits with identical timestamps instead of overwriting either', () => {
   assert.deepEqual(
     resolveProfileConflict({ at: 100, journal: 'local' }, { at: 100, journal: 'cloud' }),

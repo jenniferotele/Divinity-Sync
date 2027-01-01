@@ -29,7 +29,7 @@ Plain JavaScript modules are the first implementation layer. The framework remai
 
 - Tag or copy the current prototype as the fallback.
 - Inventory existing storage fields and backup compatibility.
-- Add test runner and CI checks.
+- [x] Add test runner and CI checks.
 - Move quiz scoring and script assembly into shared modules.
 - Add data validation and feature-version fields.
 
@@ -55,21 +55,28 @@ Plain JavaScript modules are the first implementation layer. The framework remai
 - [x] Route local profile reads and writes through a schema-validating repository.
 - [x] Route signed-in cloud profile reads and writes through a user-scoped repository.
 - [x] Define profile sync conflict policy: initial sync preserves local data and adopts cloud; later sync uses the newer client epoch-millisecond timestamp, treats identical ties as already synced, and pauses on divergent ties.
-- [ ] Define domain-specific repositories, timestamps, conflict resolution, offline states, and sensitive-data deletion.
+- [x] Define initial domain partitions and per-domain timestamps; merge independent-domain edits and pause same-domain timestamp ties.
+- [x] Add an in-app per-domain conflict resolver with explicit local/cloud choices and encrypted recovery snapshots.
+- [ ] Add entity-level repositories and deletion tombstones.
 
 - Expand the versioned app envelope with entity-specific migrations.
 - Move media and feature-specific writes behind validated repository operations.
 - Make media uploads resumable and retryable.
 - Add offline, sync-paused, conflict, and maintenance states.
-- Define sensitive-data encryption and deletion behavior.
+- [x] Encrypt the complete profile client-side before local/cloud writes.
+- [x] Encrypt IndexedDB media and encrypted backup exports.
+- [x] Add versioned migration support for earlier encrypted state and plaintext backups.
+- [x] Apply and verify the user-scoped Supabase RLS/storage policies before relying on cloud privacy.
+- [x] Add private-vault passphrase rotation and re-encryption of profile media.
+- [x] Add account/profile/media deletion with explicit confirmation.
 
 **Acceptance:** backup/restore round trip passes and device changes never lose progress.
 
 ## Phase 3 - LifeStream and LifeSync
 
 - Add typed events for missions, journals, mood, sleep, cycle, finances, study, and calendar.
-- Build an append-only LifeStream timeline.
-- Build normalization and cross-feature scheduling in LifeSync.
+- [x] Build a private LifeStream projection from saved source entries without exposing journal text.
+- [x] Build local, explainable LifeSync suggestions from current tasks, missions, calendar, finance, groceries, and Psyche focus.
 - Add explainable "why" metadata to missions.
 - Add manual overrides and undo.
 
@@ -94,6 +101,12 @@ P1: Finance, Kitchen, Study, Career, Beauty, Health, Relationships, Legacy, time
 P2: Dreams, entertainment, family, homemaking, creator studio.
 
 **Acceptance:** tabs are feature-gated, layouts are customizable, and mission items explain their source.
+
+**Private-use P0 status:** Today, Psyche Dive, Journal, Missions, Calendar, Settings/Profile controls, Rewards, Wishes, Wellness, and encrypted backups are implemented in the personal workspace. External photo OCR is opt-in and uses the configured OpenAI service; paste import stays local.
+
+**Private-use P1/P2 status:** Career, Health, Relationships, Legacy, Timers, Dreams, Entertainment, Family, and Homemaking are implemented as private editable domains. Public social, creator-commerce, and mobile-health integrations remain separate public/advanced scopes.
+
+**Self-driving private status:** A formula-based 28-day pattern learner, explainable efficiency score, overload detection, recovery mode, strongest-weekday hints, and next-best-action recommendations are implemented in the local-only Today plan. They do not require AI.
 
 ## Phase 6 - public safety
 
@@ -150,7 +163,11 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Exclude raw answers and unrelated journal, finance, and health data from the request.
 - [x] Preserve the local deterministic welcome on failure; keep generated AI text in memory only.
 - [x] Validate request/response shapes and add unit coverage for minimization and malformed output.
-- [ ] Configure the OpenAI secrets in Supabase and deploy `psyche-welcome`.
+- [x] Deploy authenticated `psyche-welcome`, `life-plan`, and `grocery-scan` functions.
+- [x] Configure the `OPENAI_API_KEY` secret in Supabase; the secret-name check confirmed it is present.
+- [x] Add a separate consent-gated AI life-plan function with aggregate-only finance, grocery, and task context.
+- [x] Add a consent-gated photo-to-grocery scan function with bounded images and review-before-import UI.
+- [ ] Verify the OpenAI secret and make a consented, authenticated smoke request after it is added.
 
 **Acceptance:** user choices are explicit; the model credential stays server-side; requests contain only consented Psyche Dive preferences; timeouts and provider errors leave the local app usable.
 
@@ -167,4 +184,25 @@ P2: Dreams, entertainment, family, homemaking, creator studio.
 - [x] Add a local app-state repository for validated reads and writes.
 - [x] Add a user-scoped cloud profile repository for the `hq` record.
 - [x] Define and test timestamp-based profile conflict handling.
+- [x] Add the separate-passphrase AES-256-GCM vault and client-side local/cloud/media/backup encryption paths.
+- [x] Add focused tests for vault key derivation, state and media encryption, tampering, and legacy vault migration.
+- [x] Apply and verify the Supabase profile and private-media RLS migration.
 - [ ] Broader domain schema migrations and synchronization policies.
+
+## Current delivery slice - notebook workspace and domain-aware sync
+
+- [x] Reflow the workspace into a responsive notebook frame with scrapbook cards and page tabs while preserving the existing fonts, colors, and washi-tape styling.
+- [x] Add an always-available Settings page for layout, appearance, saved looks, and sound preferences.
+- [x] Add optional, adjustable keyboard sounds without capturing or transmitting typed text.
+- [x] Track timestamps by data domain, merge independent-domain changes, and pause on divergent same-domain timestamp ties.
+- [x] Apply Psyche Dive aesthetic and palette choices as a customizable starting theme; add Today shortcuts for the selected focus areas.
+- [x] Show the existing safe-to-spend calculation on Today and Money.
+- [x] Add on-device pasted grocery/ingredient list import and deduplicate recipe additions.
+- [x] Add Supabase account email display, password change, and generic recovery-email request flow; keep account and vault credentials separate.
+- [x] Add private missions, appointment calendar entries, journal and wellness pages, wishes, and non-monetary rewards.
+- [x] Add an explainable local Today plan and derived LifeStream without sending data externally.
+- [x] Add optional, per-request consented AI life plans and per-image grocery scan requests with strict field validation.
+- [x] Add local browser reminders with generic notification text and explicit permission.
+- [ ] Add entity-level deletion recovery, account data deletion, and mobile/offline notification support.
+- [x] Add a confirmed account-deletion Edge Function that removes the profile, user media, and auth account.
+- [ ] Add entity-level repositories and deletion tombstones.
