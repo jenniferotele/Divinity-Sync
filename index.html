@@ -60,6 +60,75 @@ h1,h2,h3,p{margin:0 0 10px}section{margin:24px 0;padding:20px 16px 16px}button,s
 .session-prompt{position:fixed;inset:0;z-index:60;background:#0006;display:grid;place-items:center;padding:20px}.session-dialog{width:min(380px,92vw);background:var(--card);border:1.5px solid var(--ink);border-radius:16px;padding:20px;box-shadow:6px 6px 0 var(--soft)}.preview-banner{background:var(--lilac);border:1.5px dashed var(--ink);border-radius:14px;padding:12px;margin:12px 0}
 body.psyche-flow{padding-top:12px}body.psyche-flow .wrap>section:first-child,body.psyche-flow .wrap>.row,body.psyche-flow #tray,body.psyche-flow .wrap>section:last-child{display:none}body.psyche-flow .wrap{max-width:620px}body.psyche-flow main>section{margin-top:12px}.psyche-intro-copy{min-height:5.5em;white-space:pre-wrap;line-height:1.7}.psyche-intro-copy.typing::after{content:"";display:inline-block;width:2px;height:1em;background:var(--o);vertical-align:-.12em;margin-left:2px;animation:caret .75s steps(2) infinite}@keyframes caret{50%{opacity:0}}.psyche-preview-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ai-welcome-panel{border:1.5px dashed var(--o);border-radius:14px;padding:14px;margin-top:16px;background:var(--card)}.ai-welcome-output{display:grid;gap:8px;margin-top:12px}.ai-welcome-output p{margin:4px 0}#main .plan-preview{max-height:16rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:10px;border-radius:10px}
+
+/* Calm, polished workspace: keep the pink scrapbook treatment subtle and functional. */
+body{padding:24px 16px 48px;background-color:var(--bg);background-image:radial-gradient(var(--soft) 1px,transparent 1.5px);background-size:28px 28px}
+.wrap{max-width:1080px;border-color:#decfd5;border-radius:22px;padding:30px;box-shadow:0 14px 38px rgba(85,54,71,.09),8px 8px 0 rgba(239,217,221,.72)}
+h1{font-size:2.35rem}h2{font-size:1.55rem}
+button,select,input:not([type=checkbox]):not([type=range]):not([type=color]){min-height:38px}
+input,textarea,button,select{border-color:#dfd1d5;border-radius:10px}
+section{border:1px solid #e1d4d8;border-radius:14px;padding:18px;margin:0;box-shadow:0 7px 20px rgba(85,54,71,.055)}
+section::before{display:none}
+#app-shell>section:first-child{padding:0}
+.row{gap:8px;margin:6px 0}
+#nav{margin:14px 0 18px;border-bottom:0;padding:0;gap:7px;overflow-x:auto}
+#nav button{min-width:0;min-height:38px;padding:7px 13px;border:1px solid #decfd5!important;border-radius:999px!important;background:var(--card)!important;box-shadow:none;font-weight:500}
+#nav button:nth-child(n){background:var(--card)!important}
+#nav button[aria-current=true]{transform:none;padding-bottom:7px;background:var(--o)!important;border-color:var(--o)!important;color:white}
+#main{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+#main>section{margin:0}
+#main>.hero{grid-column:1/-1;padding:18px 20px;background:linear-gradient(135deg,var(--card),#fff7fa);border-left:4px solid var(--soft)}
+.stats{gap:0;border:1px solid #eadde1;border-radius:12px;overflow:hidden}
+.stats div{border-radius:0;padding:12px 6px;background:var(--card);border-right:1px solid #eadde1}
+.stats div:last-child{border-right:0}.stats div:nth-child(n){background:var(--card)}
+.stats b{font-size:1.25rem}
+.bar{height:7px}.check{gap:8px}
+.pola{border-color:#e7dbe0;box-shadow:0 5px 14px rgba(85,54,71,.07)}
+.collage{column-gap:10px}
+#tray{top:8px;border-radius:12px;box-shadow:0 8px 20px rgba(85,54,71,.06)}
+#gate{background:rgba(248,236,232,.92);backdrop-filter:blur(8px)}
+#gate form{width:min(390px,calc(100vw - 32px));padding:28px;background:var(--card);border:1px solid #dfcfd4;border-radius:18px;box-shadow:0 18px 50px rgba(85,54,71,.14)}
+#gate form h1{text-align:center;margin-bottom:12px}
+#gate form p{text-align:center}
+#gate form button{width:100%}
+.preview-banner{max-width:620px;margin:0 auto 16px;background:var(--card);border:1px solid #dfcfd4;border-radius:12px;padding:10px 14px;text-align:center}
+body.psyche-flow{padding:16px 16px 40px}
+body.psyche-flow .wrap{max-width:720px;padding:22px;min-height:calc(100vh - 32px);border-radius:20px}
+body.psyche-flow #main{display:grid;grid-template-columns:minmax(0,1fr);place-items:stretch}
+body.psyche-flow #main>section{max-width:620px;width:100%;margin:0 auto;padding:24px}
+.psyche-intro-copy{min-height:6.5em;line-height:1.65;max-width:560px}
+.psyche-options{gap:10px}
+.psyche-options button{min-height:44px;padding:10px 12px;border-radius:11px;text-align:left}
+.psyche-progress{margin:12px 0 18px}
+.welcome-reveal{padding:32px 16px;background:rgba(248,236,232,.96)}
+.welcome-shell{max-width:620px}
+.welcome-slot{border:1px solid #e1d4d8;border-radius:14px;padding:16px 18px;box-shadow:0 7px 18px rgba(85,54,71,.06)}
+.welcome-actions{justify-content:center}
+.session-dialog{border-radius:18px;box-shadow:0 18px 50px rgba(85,54,71,.18)}
+.psyche-summary{gap:10px}.psyche-summary div{border:1px solid #edf0e8}
+.persona-card{border-color:#e1d4d8;padding:14px}
+
+@media(max-width:720px){
+ body{padding:12px 8px 32px}
+ .wrap{padding:18px 14px;border-radius:18px;box-shadow:0 10px 28px rgba(85,54,71,.08),5px 5px 0 rgba(239,217,221,.72)}
+ h1{font-size:2rem}h2{font-size:1.45rem}
+ #main{grid-template-columns:minmax(0,1fr);gap:12px}
+ #nav{margin:12px 0 14px}
+ #nav button{min-height:36px;padding:6px 11px}
+ section{padding:15px}
+ #main>.hero{padding:16px}
+ body.psyche-flow{padding:8px}
+ body.psyche-flow .wrap{padding:14px;min-height:calc(100vh - 16px)}
+ body.psyche-flow #main>section{padding:18px 14px}
+ .psyche-intro-copy{min-height:7.5em}
+ .welcome-reveal{padding:18px 10px 32px}
+}
+@media(max-width:420px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats div:nth-child(2){border-right:0}.stats div:nth-child(-n+2){border-bottom:1px solid #eadde1}
+ .welcome-actions{flex-direction:column}.welcome-actions button{width:100%}
+ #gate form{padding:22px 18px}
+}
 </style><style id="custom"></style></head><body><div class="wrap" id="app-shell" hidden inert aria-hidden="true">
 <section><h1 id="title">Divinity Sync 🎀</h1><div class="row"><small class="grow" id="status" role="status" aria-live="polite">Saved on this device</small><button id="out" hidden>Log out</button></div><p id="clock" style="margin:0"></p><nav id="nav" aria-label="Workspace pages"></nav></section><div class="row"><button id="undo">↶ Undo</button></div><div id="tray"></div><main id="main"></main>
 <section class="row"><button id="backup">Save a backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json" hidden><button id="lock">Lock</button></section>
@@ -1609,7 +1678,7 @@ function applyTheme(){const t=S.theme,r=document.documentElement.style;
  for(const k in colors)t[k]?r.setProperty('--'+k,t[k]):r.removeProperty('--'+k);
  const q=v=>`'${v}',cursive`.replace("'monospace',cursive",'monospace');
  const width=Math.max(760,Math.min(1300,+t.width||1080)),cardMin=Math.max(240,Math.min(420,+t.cardMin||320));
- $('custom').textContent=(t.font?`body{font-family:${q(t.font)}}`:'')+(t.head?`h1,h2{font-family:${q(t.head)}}`:'')+(t.size?`body{font-size:${+t.size}px}`:'')+(t.round!=null?`section{border-radius:${+t.round}px}`:'')+(t.tape==='off'?'section::before{display:none}':'')+(t.pattern==='plain'?'body{background-image:none}':t.pattern==='grid'?'body{background:linear-gradient(var(--soft) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--soft) 1px,var(--bg) 1px) 0 0/24px 24px}':'')+`body:not(.psyche-flow) #app-shell{max-width:${width}px}body.psyche-flow #app-shell{max-width:620px}#main{grid-template-columns:repeat(auto-fit,minmax(min(100%,${cardMin}px),1fr))}`;
+ $('custom').textContent=(t.font?`body{font-family:${q(t.font)}}`:'')+(t.head?`h1,h2{font-family:${q(t.head)}}`:'')+(t.size?`body{font-size:${+t.size}px}`:'')+(t.round!=null?`section{border-radius:${+t.round}px}`:'')+(t.tape==='off'?'section::before{display:none}':'')+(t.pattern==='plain'?'body{background-image:none}':t.pattern==='grid'?'body{background:linear-gradient(var(--soft) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--soft) 1px,var(--bg) 1px) 0 0/24px 24px}':'')+`body:not(.psyche-flow) #app-shell{max-width:${width}px}body.psyche-flow #app-shell{max-width:620px}body:not(.psyche-flow) #main{grid-template-columns:repeat(auto-fit,minmax(min(100%,${cardMin}px),1fr));gap:16px}@media(max-width:720px){body:not(.psyche-flow) #main{grid-template-columns:minmax(0,1fr);gap:12px}}`;
  $('title').textContent=t.title||'Divinity Sync 🎀'}
 const allPages=()=>({...pages,...Object.fromEntries(S.boards.map(b=>[b.id,()=>[checklist(b.id,S.names[b.id]||b.name),log(b.id,'Ideas + inspo',{media:1})]])),Style:studio});
 const order=()=>{const all=Object.keys(allPages()),o=(S.order||[]).filter(p=>all.includes(p));return [...o,...all.filter(p=>!o.includes(p))]};
